@@ -5,7 +5,7 @@ Dokument popisuje technické řešení, dokončené etapy a plánované iterace.
 ## Cíl
 
 Diagnostický nástroj pro BMW E39 530d s motorem M57, nezávislý na programu INPA a systému Windows. Rozsah tvoří čtení živých dat,
-čtení a mazání chybových kódů a v plánované iteraci 9 také test komponent. Kódování a programování jednotek součástí projektu
+čtení a mazání chybových kódů a test vybraných komponent. Kódování a programování jednotek součástí projektu
 nejsou.
 
 ## Architektura
@@ -38,6 +38,7 @@ zařízení USB.
 | Rámec | `B8 cíl zdroj délka data XOR` | `adresa délka data XOR` |
 | Čtení chyb | `18 00 00 00`, detail `17 <kód>` | `04 <blok>` |
 | Mazání chyb | `14 00 00` | `05`, světla `05 <blok>` |
+| Test komponent | nepoužívá se | `30`, `0C`, `07`, udržení `9E`, konec `9F` |
 
 - Jednotka motoru vyžaduje pauzu mezi bajty dotazu, ověřená hodnota je 5 ms. Mezi dotazy se dodržuje pauza 30 ms.
 - Živá data se čtou službou `2C 10` s adresami veličin, nejvýše 7 veličin v jednom dotazu.
@@ -85,7 +86,7 @@ zařízení USB.
 |---|---|---|
 | 1 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
 | 2 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 3 | Test komponent (iterace 9) | příprava bez vozu, ověření na voze |
+| 3 | Ověření testu komponent (iterace 9) | ano, stojící |
 | 4 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
 | 5 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
@@ -110,21 +111,26 @@ zdokumentovány.
 
 ### Iterace 9: Test komponent
 
-Navazuje na úspěšné ověření aplikace na voze (iterace 7). Rozsah vychází z funkcí, které nabízejí soubory SGBD jednotek
-referenčního vozu:
+Rozsah tvoří součásti, které nelze vyzkoušet běžným ovladačem, vyhřívání zadního skla a čerpadla ostřikovačů.
+Světla, stěrače, zamykání, zadní dveře, zrcátka a ventilátor do testu nepatří.
 
-- Sdružený přístroj (`KOMBI39C`): vlastní test, ručičky rychloměru, otáčkoměru, palivoměru, teploměru a spotřeby, kontrolky, gong.
-- Světla (`LCM_III`): jednotlivá vnější světla, podsvícení přístrojů.
-- Karosérie (`ZKE3`): odemknutí pátých dveří a zadního okna, ostřikovače, stěrače, ostřikovače světlometů, centrální zamykání,
-  vyhřívání a pohyb zrcátek.
-- Klimatizace (`IHKA39_5`): displej, ventilátor, klapky, vyhřívání zadního okna.
-- Průvodce testem s ručním označením výsledku u každé položky a uložením protokolu.
+Hotovo, ověřeno v simulátoru:
+
+- Sdružený přístroj (`KOMBI39C`): vlastní test včetně kontrolek, ručičky rychloměru, otáčkoměru, palivoměru, teploměru a spotřeby, gong.
+- Klimatizace (`IHKA39_5`): displej, šest klapek, vyhřívání zadního skla.
+- Karosérie (`ZKE3`): čerpadla ostřikovačů čelního a zadního skla, světlometů a intenzivního čištění, každá na 2 sekundy.
+- Ruční označení výsledku u každé položky a uložení protokolu do `logs/tests/`.
+- Všechny příkazy se shodují s příkazy, které odesílá EDIABAS v simulačním režimu.
+
+Zbývá:
+
+- Ověření na voze: reakce součástí, délka vlastního testu přístrojů, návrat jednotek do běžného provozu.
 
 Bezpečnostní pravidla:
 
-- Povoleny jsou pouze příkazy z pevného seznamu, ověřené proti EDIABAS a pro konkrétní verzi jednotky.
-- Test lze spustit jen při stojícím motoru, po potvrzení. Každá položka se po krátké době vypne, ukončení testu nebo chyba
-  vrací řízení jednotce.
+- Povoleny jsou pouze příkazy z pevného seznamu pro konkrétní verzi jednotky, verze se ověřuje před každým testem.
+- Test lze spustit jen při stojícím motoru. Spuštění se neodkládá: pokud aplikace právě čte vůz, test odmítne.
+- Každá položka se po krátké době vypne. Konec testu, zastavení i chyba vracejí řízení jednotce (`9F`).
 - Startér, imobilizér, airbag, brzdový systém a elektrická okna jsou z testu vyloučeny.
 
 **Kritérium dokončení:** zvolené komponenty reagují na voze a po ukončení testu se jednotky vrátí do běžného provozu.

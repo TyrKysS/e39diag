@@ -29,7 +29,7 @@ FAKE_IDENT = bytes([0x5A, 0x80]) + b"SIM0000" + b"53" + b"01" + b"16" + b"SIMULA
 FAULTS = bytes.fromhex("350580 040420")
 
 # Other control units: address -> {request data: reply data after the status byte}.
-# The idents of 80, D0, 44 and 56 were sent by the car; every fault here is invented.
+# The idents of 80, D0, 44, 56 and 00 were sent by the car; every fault here is invented.
 MODULES = {
     0x56: {"00": "06 75 89 71 55 10 16 3c 06 01 08 03 18",
            "53": "00 00 00 00 00 02 46 46 00 00 00 00", "04 01": "01 21 01 02 00 00 00"},
@@ -39,6 +39,7 @@ MODULES = {
            "04 02": "00", "04 03": "00", "04 04": "00"},
     0x44: {"00": "86 90 56 66 03 81 81 07 34 02 02 08", "04 00": "00", "04 01": "00"},
     0x5B: {"00": "1b 17 00 dc 00 00 50 2b 00 2c 1d aa 3f", "04 01": "00"},
+    0x00: {"00": "86 92 21 52 21 05 22 e9 36 02 03 24", "00 00": "86 92 21 52 21 05 22 e9 36 02 03 24", "04 00": "00"},
     0x60: {"00": "00 24 01 7f 2c 23 00 25 3f 03 2b 60 00"},  # answers, but not to fault requests
 }
 
@@ -51,6 +52,8 @@ def module_reply(raw: bytes, cleared: set[int]) -> bytes:
     if addr not in MODULES:
         return b""
     reply = MODULES[addr].get(data.hex(" "))
+    if addr in (0x80, 0x5B, 0x00) and data[:1] in (b"\x07", b"\x0c", b"\x30", b"\x9e", b"\x9f"):
+        reply = ""  # component test
     if data[:1] == b"\x05":
         cleared.add(addr)
         reply = ""

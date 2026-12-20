@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .compare import compare
+from .components import COMPONENTS
 from .modules import CLEAR_VARIANTS
 from .sgbd import SgbdError
 from .session import CYLINDERS, DEFAULT_CHANNELS, ERRORS, Session
@@ -31,6 +32,15 @@ class CylinderTest(BaseModel):
 
 class ClearRequest(BaseModel):
     units: list[str]  # addresses as the scan reports them, e.g. "5B"
+
+
+class ComponentTest(BaseModel):
+    key: str
+
+
+class ComponentResult(BaseModel):
+    key: str
+    works: bool
 
 
 class RecordingStart(BaseModel):
@@ -64,6 +74,8 @@ def create_app(session: Session) -> FastAPI:
                              for m in session.defs.measurements.values()],
             "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
             "cylinders": CYLINDERS,
+            "components": [{"key": c.key, "addr": f"{c.addr:02X}", "label": c.label, "expect": c.expect}
+                           for c in COMPONENTS.values()],
             "recordings": str(session.recordings.resolve()),
             "clearable": {f"{a:02X}": v for a, v in CLEAR_VARIANTS.items()},
         }
@@ -127,6 +139,28 @@ def create_app(session: Session) -> FastAPI:
     @app.get("/api/scan")
     def last_scan():
         return session.last_scan()
+
+    @app.post("/api/test", dependencies=[Depends(from_app)])
+    def start_test(body: ComponentTest):
+        if body.key not in COMPONENTS:
+            raise HTTPException(404, "no such component")
+        try:
+            session.start_test(body.key)
+        except ERRORS as e:
+            raise HTTPException(503, str(e)) from e
+        return session.status()
+
+    @app.delete("/api/test", dependencies=[Depends(from_app)])
+    def stop_test():
+        session.stop_test()
+        return session.status()
+
+    @app.post("/api/test/result", dependencies=[Depends(from_app)])
+    def test_result(body: ComponentResult):
+        if body.key not in COMPONENTS:
+            raise HTTPException(404, "no such component")
+        session.set_result(body.key, body.works)
+        return session.status()
 
     @app.get("/api/scans")
     def scans():

@@ -19,12 +19,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import modules
+from . import components, modules
+from .best2 import Best2Error, NoAnswer
 from .dde import MAX_PER_REQUEST, Dde, Fault
 from .defs import Definitions
 from .ds2 import Ds2Error
 from .kwp import KwpError, KwpTimeout
 from .log import CommLog
+from .sgbd import SgbdError
 from .transport import Transport, TransportError
 
 # Read on every cycle: exactly one request. Everything else takes turns.
@@ -36,6 +38,7 @@ DEFAULT_CHANNELS = FAST + SLOW + CYLINDERS
 HISTORY_SECONDS = 300
 RETRY_SECONDS = 2.0
 CLEAR_SETTLE = 1.5  # lets the units finish erasing before they are read again
+START_WITHIN = 3.0  # seconds; a component test that had to wait longer is not started
 ERRORS = (KwpError, Ds2Error, TransportError, OSError)  # SerialException is an OSError
 
 
@@ -83,6 +86,11 @@ class Session:
         self.scans = recordings.parent / "scans" if not simulated else recordings / "scans"
         self.cleared = recordings.parent / "cleared" if not simulated else recordings / "cleared"
         self.comm = recordings.parent / "comm" if not simulated else recordings / "comm"
+        self.tests = recordings.parent / "tests" if not simulated else recordings / "tests"
+        self.test: dict | None = None  # the component test that runs or ran last
+        self.results: dict[str, dict] = {}  # what the user saw, by component
+        self._results_path: Path | None = None
+        self._stop_test = threading.Event()
         self.scanning: dict | None = None
         self._open = open_transport
         self._lock = threading.Condition()
@@ -122,6 +130,8 @@ class Session:
         """Run fn on the car thread and return its result."""
         if self.state != "connected":
             raise TransportError("not connected to the car")
+        if self.testing:
+            raise TransportError("a component test is running")
         future: Future = Future()
         self._jobs.put((fn, future))
         try:
@@ -260,6 +270,64 @@ class Session:
         files = sorted(self.scans.glob("*.json"))
         return json.loads(files[-1].read_text(encoding="utf-8")) if files else None
 
+    # -- component test
+
+    @property
+    def testing(self) -> bool:
+        return bool(self.test and self.test["running"])
+
+    def start_test(self, key: str) -> None:
+        """Start one component and return at once; status() tells how it goes."""
+        component = components.COMPONENTS[key]
+        with self._lock:
+            if self.state != "connected":
+                raise TransportError("not connected to the car")
+            if self.testing:
+                raise TransportError("a component test is running")
+            if self.scanning or not self._jobs.empty():
+                # it must move now or not at all, never some time later
+                raise TransportError("the car is being read")
+            self._stop_test.clear()
+            self.test = {"key": key, "running": True, "error": ""}
+
+        asked = time.monotonic()
+
+        def run(dde: Dde) -> None:
+            if time.monotonic() - asked > START_WITHIN:
+                raise TransportError("the car is being read")
+            rpm = dde.read(["dzmNmit"]).get("dzmNmit")
+            if rpm != 0 and not self.simulated:
+                raise TransportError("stop the engine before the test")
+            with self._saved_log(f"test-{key}"):
+                try:
+                    components.check_unit(dde.t, component)
+                    components.run(dde.t, component, components.Hold(self._stop_test, self._stop))
+                except (NoAnswer, Best2Error, SgbdError) as e:
+                    raise TransportError(str(e)) from e
+                finally:
+                    dde.connect()
+
+        def finished(future: Future) -> None:
+            e = None if future.cancelled() else future.exception()
+            with self._lock:
+                self.test = {"key": key, "running": False, "error": str(e) if e else ""}
+                self._lock.notify_all()
+
+        future: Future = Future()
+        future.add_done_callback(finished)
+        self._jobs.put((run, future))
+
+    def stop_test(self) -> None:
+        self._stop_test.set()
+
+    def set_result(self, key: str, works: bool) -> None:
+        """Keep what the user saw; the whole record is saved after every answer."""
+        now = datetime.now()
+        component = components.COMPONENTS[key]
+        with self._lock:
+            self.results[key] = {"label": component.label, "works": works, "time": now.isoformat(timespec="seconds")}
+            self._results_path = self._save(self.tests, {"results": self.results}, self._results_path)
+
     def saved_scans(self) -> dict[str, dict]:
         """Every saved scan by file name, the newest first."""
         scans = {}
@@ -278,6 +346,7 @@ class Session:
                 "scan": self.scanning, "simulated": self.simulated, "supported": self.supported, "rate": round(self.rate, 1),
                 "selected": list(self._selected), "unsupported": list(self.unsupported),
                 "cylinder_test": self.cylinder_test, "missed": self.missed,
+                "test": self.test, "results": {k: r["works"] for k, r in self.results.items()},
                 "recording": {"file": rec.path.name, "rows": rec.rows} if rec else None,
             }
 

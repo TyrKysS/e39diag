@@ -125,7 +125,7 @@ async function readFaults(kind) {
     };
   } catch (e) {
     report = null;
-    reportError = status?.state === "connected" ? e.message : T.notConnected;
+    reportError = status?.state === "connected" ? T.errors[e.message] ?? e.message : T.notConnected;
   }
   busy = "";
   drawFaults();
@@ -279,6 +279,46 @@ function drawCompare() {
       el("p", { textContent: unread.map(u => u.name[lang]).join(", ") }))] : []));
 }
 
+// ---- Component test
+
+const testRows = new Map();
+
+function buildTests() {
+  testRows.clear();
+  const item = c => {
+    const run = el("button", { type: "button" }), yes = el("button", { type: "button", textContent: T.testYes }), no = el("button", { type: "button", textContent: T.testNo });
+    const send = (method, path, body) => api(method, path, body).then(async r => { status = await r.json(); drawTests(); })
+      .catch(e => alert(`${T.failed}: ${T.errors[e.message] ?? e.message}`));
+    run.onclick = () => status?.test?.running ? send("DELETE", "test") : send("POST", "test", { key: c.key });
+    yes.onclick = () => send("POST", "test/result", { key: c.key, works: true });
+    no.onclick = () => send("POST", "test/result", { key: c.key, works: false });
+    testRows.set(c.key, { c, run, yes, no });
+    return el("li", {}, el("div", {}, el("b", { textContent: c.label[lang] }), el("p", { textContent: c.expect[lang] })), run, yes, no);
+  };
+  $("test-list").replaceChildren(...Object.entries(T.testUnits).flatMap(([addr, name]) => [el("h3", { textContent: name }),
+    el("ul", {}, ...defs.components.filter(c => c.addr === addr).map(item))]));
+  drawTests();
+}
+
+function drawTests(down = false) {
+  const test = status?.test, results = status?.results ?? {}, all = [...testRows.values()];
+  const ready = !down && status?.state === "connected" && status.supported !== false && !status.scan;
+  for (const { c, run, yes, no } of all) {
+    const on = !!test?.running && test.key === c.key;
+    run.textContent = on ? T.testStop : T.testStart;
+    run.className = on ? "danger" : "";
+    run.disabled = !ready || (test?.running && !on);
+    yes.hidden = no.hidden = on || (!(c.key in results) && !(test?.key === c.key && !test.error));
+    yes.setAttribute("aria-pressed", results[c.key] === true);
+    no.setAttribute("aria-pressed", results[c.key] === false);
+  }
+  const values = Object.values(results), note = $("test-note");
+  note.classList.toggle("bad", !!test?.error);
+  note.textContent = test?.running ? T.testRuns(testRows.get(test.key).c.label[lang])
+    : test?.error ? `${T.testFailed} (${testRows.get(test.key).c.label[lang]}): ${T.errors[test.error] ?? test.error}`
+      : values.length ? T.testDone(values.length, all.length, values.filter(v => !v).length) : "";
+}
+
 // ---- All values
 
 let valueCells = new Map();
@@ -369,7 +409,7 @@ function drawRecording() {
 
 // ---- Frame: tabs, language, connection
 
-const DRAW = { engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
+const DRAW = { components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
 let tab = location.hash.slice(1);
 if (!TEXT.cs.tabs[tab]) tab = "engine";
 
@@ -416,6 +456,7 @@ function setLanguage() {
   $("rec-folder").textContent = T.recFolder(defs.recordings);
   buildEngine();
   buildValues();
+  buildTests();
   drawFaults();
   drawRecording();
   drawStatus();
@@ -460,7 +501,7 @@ events.onopen = () => {
   fresh = true; // the server replays its history on every new connection
   api("POST", "channels", { names: selected }).catch(() => {});
 };
-events.onerror = () => { latest.clear(); drawStatus(true); DRAW[tab]?.(); };
+events.onerror = () => { latest.clear(); drawStatus(true); DRAW[tab]?.(); drawTests(true); };
 events.onmessage = e => {
   const msg = JSON.parse(e.data), before = status?.state;
   status = msg.status;

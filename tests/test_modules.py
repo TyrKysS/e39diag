@@ -172,7 +172,7 @@ def test_whole_car_with_the_real_bmw_programs():
     found = {r.module.addr: r for r in modules.scan(t, defs, {})}
     assert {a: r.variant for a, r in found.items() if r.state == "ok"} == {
         0x12: "DDE40KW0", 0x56: "DSC57", 0xA4: "MRS4", 0x80: "KOMBI39C", 0xD0: "LCM_III", 0x44: "EWS3",
-        0x5B: "IHKA39_5"}
+        0x5B: "IHKA39_5", 0x00: "ZKE3"}
     assert found[0x60].state == "failed" and "NACK" in found[0x60].error
     engine = {f["code"]: f["present"] for f in found[0x12].faults}
     assert engine == {"3505": True, "0404": False}

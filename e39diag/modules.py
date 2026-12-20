@@ -321,6 +321,25 @@ def is_present(link: CarLink) -> None:
             time.sleep(0.3)
 
 
+def read_variant(link: CarLink, folder: Path) -> str:
+    """The version of the unit, found by BMW's own group file."""
+    name = f"D_{link.addr:04X}"
+    group = find_file(folder, name, ".grp")
+    if group is None:
+        raise SgbdError(f"{name}.grp is missing, run 'e39diag extract'")
+    found = Interpreter(Program(group), link).run("IDENTIFIKATION")
+    variant = str(found[0].get("VARIANTE", "")).upper() if found else ""
+    if not variant:
+        raise Best2Error("the control unit version is not known")
+    return variant
+
+
+def identify(t: Transport, addr: int, folder: Path = SGBD_DIR) -> str:
+    link = CarLink(t, addr)
+    is_present(link)
+    return read_variant(link, folder)
+
+
 def scan_module(t: Transport, module: Module, texts: Texts, folder: Path = SGBD_DIR) -> Report:
     report = Report(module)
     link = CarLink(t, module.addr)
@@ -334,14 +353,8 @@ def scan_module(t: Transport, module: Module, texts: Texts, folder: Path = SGBD_
             report.variant = DDE_SGBD
         else:
             is_present(link)
-            group = find_file(folder, module.group, ".grp")
-            if group is None:
-                raise SgbdError(f"{module.group}.grp is missing, run 'e39diag extract'")
             report.state = "failed"
-            found = Interpreter(Program(group), link).run("IDENTIFIKATION")
-            report.variant = str(found[0].get("VARIANTE", "")).upper() if found else ""
-            if not report.variant:
-                raise Best2Error("the control unit version is not known")
+            report.variant = read_variant(link, folder)
         path = find_file(folder, report.variant, ".prg")
         if path is None:
             raise SgbdError(f"{report.variant}.prg is missing, run 'e39diag extract'")
