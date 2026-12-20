@@ -1,0 +1,168 @@
+# e39diag
+
+Multiplatformní diagnostický nástroj pro **BMW E39 530d** s motorem M57. Komunikuje s řídicími jednotkami přes kabel K+DCAN
+a ve webovém rozhraní zobrazuje živá data motoru a chybové kódy celého vozu v češtině a angličtině.
+
+![Živá data motoru](docs/engine.png)
+
+## O projektu
+
+Nástroj INPA je vázaný na systém Windows a data z řídicích jednotek zobrazuje převážně v němčině. e39diag poskytuje základní
+diagnostické funkce bez těchto omezení: vlastní implementaci komunikačních protokolů, moderní rozhraní a překlad popisů chyb
+i měřených veličin.
+
+Projekt je určen majitelům BMW E39 530d s motorem M57 a řídicí jednotkou DDE 4.0. Referenčním vozem je E39 530d Touring,
+rok výroby 2002, 142 kW, manuální převodovka.
+
+## Funkce
+
+- **Živá data:** přibližně 160 měřených veličin, grafy skutečných a požadovaných hodnot plnicího tlaku, tlaku v railu
+  a hmotnosti nasávaného vzduchu.
+- **Korekce vstřikovaného množství** pro jednotlivé válce.
+- **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
+  Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
+- **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
+- **Záznam dat** do formátu CSV a jejich prohlížení v aplikaci.
+- **Simulátor vozu** pro vývoj a testování.
+
+| Chybové kódy | Korekce po válcích |
+|---|---|
+| ![Chybové kódy](docs/faults.png) | ![Korekce po válcích](docs/cylinders.png) |
+
+## Požadavky
+
+- kabel K+DCAN s převodníkem FTDI a přepínačem pinů 7 a 8
+- [uv](https://docs.astral.sh/uv/)
+- soubory SGBD z instalace EDIABAS (nejsou součástí repozitáře, vyžaduje je i simulátor)
+
+## Instalace
+
+**1. Instalace uv**
+
+| Systém | Příkaz |
+|---|---|
+| Windows | `winget install astral-sh.uv` |
+| macOS | `brew install uv` |
+| Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+**2. Stažení projektu**
+
+```bash
+git clone https://github.com/TyrKysS/e39diag.git
+cd e39diag
+```
+
+**3. Import definic ze souborů SGBD**
+
+```bash
+uv run e39diag extract                                      # výchozí umístění C:\EDIABAS\Ecu
+uv run e39diag extract --sgbd /cesta/k/Ecu/D40M57A1.prg     # vlastní umístění
+```
+
+Definice se uloží do `data/private/`. Složku lze přenést na další počítače, na kterých EDIABAS není nainstalován.
+
+**4. Nastavení systému**
+
+- **Windows:** vyžaduje ovladač FTDI.
+- **macOS:** ovladač je součástí systému.
+- **Linux:** ovladač je součástí jádra. Uživatel musí mít přístup k sériovému portu, v distribucích Debian a Ubuntu členstvím
+  ve skupině `dialout`.
+
+## Použití
+
+1. Nastavit přepínač kabelu do polohy s propojenými piny 7 a 8 a kabel připojit k vozu a počítači.
+2. Zapnout zapalování a ukončit ostatní programy, které kabel používají.
+3. Spustit aplikaci:
+
+```bash
+uv run e39diag app          # připojení k vozu
+uv run e39diag app --sim    # simulátor
+```
+
+Rozhraní je dostupné na adrese `http://127.0.0.1:8039`. V systému macOS lze aplikaci spustit také souborem `E39 Diag.command`.
+
+### Korekce po válcích
+
+Řídicí jednotka korekce poskytuje až po spuštění testu tlačítkem na kartě *Válce*. Test nemění uložená data a ukončí se
+tlačítkem nebo zavřením aplikace.
+
+### Mazání chyb
+
+Mazání je dostupné po načtení celého vozu. Zahrnuje označené jednotky, bez označení všechny podporované jednotky s uloženou
+chybou. Podmínkou je zapnuté zapalování a vypnutý motor. Původní stav se ukládá do `logs/cleared/`.
+
+### Příkazová řádka
+
+| Příkaz | Popis |
+|---|---|
+| `uv run e39diag ports` | seznam sériových portů |
+| `uv run e39diag probe` | ověření komunikace s řídicí jednotkou motoru |
+| `uv run e39diag live --csv` | živá data se záznamem do CSV |
+| `uv run e39diag faults` | chybové kódy motoru |
+| `uv run e39diag faults --all` | chybové kódy celého vozu |
+
+Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo `--lang en`.
+
+## Stav testování
+
+| Oblast | Stav |
+|---|---|
+| Čtení chyb motoru | ověřeno na voze, kódy odpovídají INPA |
+| Čtení chyb celého vozu | ověřeno na voze, 10 komunikujících jednotek |
+| Živá data s běžícím motorem | ověřeno na voze |
+| Korekce po válcích | ověřeno na voze |
+| Záznam do CSV | ověřeno na voze |
+| Mazání chyb | ověřeno v simulátoru, příkazy odpovídají EDIABAS |
+| Srovnání živých dat s INPA | neověřeno |
+| macOS | neověřeno |
+| Linux | neověřeno |
+
+Testy na voze proběhly v systému Windows 11.
+
+## Známá omezení
+
+- Živá data jsou podporována pouze pro řídicí jednotku DDE 4.0 motoru M57.
+- Příkazy pro mazání chyb jsou ověřeny pro verze jednotek referenčního vozu. Aplikace verzi jednotky před mazáním nekontroluje,
+  použití na jiných vozech se proto nedoporučuje.
+- Mazání chyb airbagu není podporováno.
+- Obnovovací frekvence živých dat je přibližně 3 Hz.
+- České a anglické překlady názvů veličin a chyb nejsou součástí repozitáře. Bez nich se zobrazují původní německé texty.
+- Kódování, programování jednotek a ovládání akčních členů není podporováno.
+
+## Plán vývoje
+
+| Iterace | Obsah |
+|---|---|
+| 7 | ověření mazání chyb na voze, ověření v macOS, srovnání s INPA |
+| 8 | kontrola verzí jednotek, spolehlivost spojení |
+| 9 | simulátor a překlady nezávislé na souborech BMW |
+| 10 | zvýšení obnovovací frekvence na 5 Hz |
+| 11 | živá data dalších jednotek, protokol z diagnostiky |
+| 12 | licence, anglická dokumentace, první vydání |
+
+Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
+
+## Vývoj
+
+Aplikace je napsána v jazyce Python s využitím knihoven FastAPI a pyserial, rozhraní v JavaScriptu bez frameworku.
+
+```bash
+uv run pytest
+```
+
+| Modul | Účel |
+|---|---|
+| `transport.py` | sériová komunikace |
+| `kwp.py`, `ds2.py` | protokoly KWP2000\* a DS2 |
+| `best2.py` | interpret programů ze souborů SGBD |
+| `dde.py`, `modules.py` | řídicí jednotka motoru, ostatní řídicí jednotky |
+| `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
+| `sim.py` | simulátor vozu |
+
+Referencí pro chování instrukcí SGBD byl projekt [EdiabasLib](https://github.com/uholeschak/ediabaslib).
+
+## Upozornění
+
+Software je poskytován bez záruky. Mazání chyb mění obsah paměti řídicích jednotek. Aplikaci nesmí za jízdy obsluhovat řidič.
+
+Projekt není spojen se společností BMW AG. BMW, INPA a EDIABAS jsou označení příslušných vlastníků.

@@ -1,0 +1,432 @@
+import { ChartGroup } from "./chart.js";
+import { TEXT } from "./text.js";
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+};
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } },
+};
+const api = async (method, path, body) => {
+  const r = await fetch(`/api/${path}`, {
+    method,
+    headers: { "X-E39diag": "1", ...(body && { "Content-Type": "application/json" }) },
+    body: body && JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r;
+};
+
+const WINDOW = 60; // seconds shown in the live charts
+const defs = await (await fetch("/api/definitions")).json();
+const byName = new Map(defs.measurements.map(m => [m.name, m]));
+let lang = store.get("lang", "cs");
+let T = TEXT[lang];
+let status = null;
+let selected = store.get("selected", defs.defaults).filter(n => byName.has(n));
+const latest = new Map();  // name -> value
+const samples = new Map(); // name -> [[time, value], ...]
+let lastTime = Date.now() / 1000;
+
+const DIGITS = { mbar: 0, rpm: 0, "ot/min": 0, km: 0, "mg/stroke": 0, "mg/zdvih": 0, "µs": 0, Nm: 0, mA: 0, V: 2, "mm³": 2 };
+const locale = () => lang === "cs" ? "cs-CZ" : "en-GB";
+const format = (v, unit) => {
+  const d = DIGITS[unit] ?? 1;
+  return v == null ? "–" : v.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+const show = name => format(latest.get(name), byName.get(name)?.unit.en);
+
+// ---- Engine
+
+const PAIRS = [
+  ["boost", "ldmP_Llin", "ldmP_Lsoll", [800, 2400]],
+  ["rail", "anmKDF", "zumPQsoll", [0, 1400]],
+  ["air", "armM_List", "armM_Lsoll", [0, 900]],
+];
+const SIDE = ["anmWTF", "anmUBT", "mrmPWGfi", "mrmM_EAKT", "fgmFGAKT", "anmLTF"];
+const liveCharts = new ChartGroup($("charts"));
+let readings = new Map();
+
+function buildEngine() {
+  liveCharts.clear();
+  for (const [key, actual, target, range] of PAIRS) {
+    const names = [actual, target].filter(n => selected.includes(n));
+    if (!names.length) continue;
+    const unit = byName.get(names[0]).unit[lang];
+    liveCharts.add({
+      title: T[key], unit, range, locale: locale(), format: v => format(v, unit),
+      series: names.map(n => ({
+        label: n === target ? T.target : T.actual, target: n === target, points: () => samples.get(n) ?? [],
+      })),
+      window: () => [lastTime - WINDOW, lastTime],
+      timeLabel: (t, end) => `${Math.round(t - end)} s`,
+    });
+  }
+  const elsewhere = new Set(["dzmNmit", ...PAIRS.flatMap(p => [p[1], p[2]]), ...defs.cylinders, ...SIDE]);
+  const names = [...SIDE.filter(n => selected.includes(n)), ...selected.filter(n => !elsewhere.has(n))];
+  readings = new Map();
+  $("readings").replaceChildren(...names.map(n => {
+    const value = el("span"), m = byName.get(n);
+    readings.set(n, value);
+    return el("div", {}, el("dt", { textContent: m.label[lang] }),
+      el("dd", {}, value, " ", el("small", { textContent: m.unit[lang] })));
+  }));
+  $("rpm-unit").textContent = byName.get("dzmNmit")?.unit[lang] ?? "";
+}
+
+function drawEngine() {
+  const rpm = latest.get("dzmNmit");
+  $("rpm").textContent = format(rpm, "rpm");
+  $("rpm-bar").style.transform = `scaleX(${Math.min(1, (rpm ?? 0) / 5000)})`;
+  for (const [n, value] of readings) value.textContent = show(n);
+  liveCharts.draw();
+}
+
+// ---- Cylinders
+
+function drawCylinders() {
+  const values = defs.cylinders.map(n => status?.cylinder_test ? latest.get(n) : null);
+  const max = Math.max(2, ...values.map(v => Math.abs(v ?? 0)));
+  $("cyl").replaceChildren(...values.map((v, i) => {
+    const bar = el("i", { className: v < 0 ? "down" : "up" });
+    bar.style.height = `${Math.abs(v ?? 0) / max * 50}%`;
+    return el("div", {},
+      el("b", { textContent: (v > 0 ? "+" : "") + format(v, "mm³") }), el("span", { textContent: "mm³" }),
+      el("div", { className: "bar" }, bar), el("span", { textContent: `${T.cyl} ${i + 1}` }));
+  }));
+}
+
+// ---- Faults
+
+// Engine faults and the scan of the whole car are shown in the same form:
+// { time, modules: [{ name, state, variant, faults, error }] }
+let report = null, reportError = "", busy = "";
+
+const picked = new Set(); // addresses of the units ticked for clearing
+const ENGINE = { cs: "Motor", en: "Engine" };
+
+async function readFaults(kind) {
+  if (busy) return;
+  busy = kind;
+  reportError = "";
+  picked.clear();
+  drawFaults();
+  try {
+    const r = await (await api("POST", kind)).json();
+    report = kind === "scan" ? r : {
+      engineOnly: true, time: new Date(), modules: [{
+        name: ENGINE, state: "ok",
+        faults: r.faults.map(f => ({ ...f, notes: f.causes, present: null, count: 0, conditions: [] })),
+      }],
+    };
+  } catch (e) {
+    report = null;
+    reportError = status?.state === "connected" ? e.message : T.notConnected;
+  }
+  busy = "";
+  drawFaults();
+}
+
+const clearable = () => report && !report.engineOnly
+  ? report.modules.filter(m => m.state === "ok" && m.faults.length && defs.clearable.includes(m.addr)) : [];
+// nothing ticked means every unit that can be cleared
+const toClear = () => picked.size ? clearable().filter(m => picked.has(m.addr)) : clearable();
+
+function drawClear() {
+  $("clear-row").hidden = !!busy || !clearable().length;
+  $("clear").textContent = picked.size ? T.clearPicked(picked.size) : T.clearAll;
+  $("clear").disabled = status?.state !== "connected";
+}
+
+function askClear() {
+  const units = toClear();
+  if (busy || !units.length) return;
+  $("clear-title").textContent = picked.size ? T.clearAskPicked : T.clearAskAll;
+  $("clear-units").replaceChildren(...units.map(m => el("li", { textContent: `${m.name[lang]}: ${T.faultCount(m.faults.length)}` })));
+  $("clear-text").textContent = T.clearText;
+  const dialog = $("clear-dialog");
+  dialog.returnValue = "no";
+  // exactly the units listed in the dialog are sent
+  dialog.onclose = () => { if (dialog.returnValue === "yes") clearFaults(units.map(m => m.addr)); };
+  dialog.showModal();
+}
+
+async function clearFaults(units) {
+  busy = "clear";
+  reportError = "";
+  drawFaults();
+  try {
+    report = await (await api("POST", "clear", { units })).json();
+    picked.clear();
+  } catch (e) {
+    reportError = T.errors[e.message] ?? e.message;
+  }
+  busy = "";
+  drawFaults();
+}
+
+function clearedItem(c) {
+  const after = report.modules.find(m => m.addr === c.addr);
+  const text = c.error ? `${T.clearFailed} (${T.errors[c.error] ?? c.error})`
+    : after?.state !== "ok" ? T.clearUnknown : after.faults.length ? T.clearBack(after.faults.length) : T.clearDone;
+  return el("li", {}, el("b", { textContent: c.name[lang] }), " ", text);
+}
+
+function unitTitle(m) {
+  if (report.engineOnly) return "";
+  if (!defs.clearable.includes(m.addr)) {
+    return el("h3", { textContent: m.name[lang] }, el("small", { textContent: m.addr === "A4" ? T.noClearAirbag : T.noClear }));
+  }
+  const box = el("input", { type: "checkbox", checked: picked.has(m.addr) });
+  box.onchange = () => { picked[box.checked ? "add" : "delete"](m.addr); drawClear(); };
+  return el("h3", {}, el("label", {}, box, m.name[lang]));
+}
+
+const conditionText = set => set.map(c =>
+  `${c.label[lang]} ${c.value.toLocaleString(locale(), { maximumFractionDigits: c.unit.en === "V" ? 1 : 0 })} ${c.unit[lang]}`.trim()).join(", ");
+
+function faultItem(f) {
+  const title = el("h4", { textContent: f.label[lang] });
+  if (f.present != null) title.append(" ", el("span", { className: f.present ? "now" : "past", textContent: f.present ? T.present : T.stored }));
+  const german = [f.label, ...f.notes];
+  return el("li", {}, el("span", { className: "code", textContent: f.code }), el("div", {}, title,
+    ...f.notes.map(n => el("p", { textContent: n[lang] })),
+    ...(f.count > 1 ? [el("p", { className: "detail", textContent: T.seen(f.count) })] : []),
+    ...[...new Set(f.conditions.map(conditionText))].slice(0, 3).map(text => el("p", { className: "detail", textContent: `${T.when}: ${text}` })),
+    ...(german.some(t => t.de !== t[lang]) ? [el("small", { lang: "de", textContent: german.map(t => t.de).join(" · ") })] : [])));
+}
+
+const errorText = e => e.startsWith("the control unit refused") ? `${T.refused} (${e.split(": ").at(-1)})`
+  : lang === "cs" ? T.errors[e] ?? `${T.notRead}: ${e}` : e;
+
+function drawFaults() {
+  const modules = report?.modules ?? [];
+  const bad = modules.filter(m => m.faults?.length), failed = modules.filter(m => m.state === "failed");
+  const count = bad.reduce((n, m) => n + m.faults.length, 0), step = busy === "scan" || busy === "clear" ? status?.scan : null;
+  drawClear();
+  $("scan").disabled = $("fault-load").disabled = !!busy;
+  $("fault-title").textContent = busy === "clear" ? T.clearing : busy ? T.reading : reportError ? (report ? T.clearProblem : T.faultFail) : !report ? T.faultsIdle
+    : count ? T.faultCount(count) : T.noFaults;
+  const when = report && new Date(report.time);
+  $("fault-note").textContent = step ? (step.phase === "clear" ? `${T.phase.clear}: ${step.name[lang]}` : (T.phase[step.phase] ? `${T.phase[step.phase]}: ` : "") + T.scanStep(step.name[lang], step.done + 1, step.total)) : busy ? "" : reportError
+    || (report ? (report.engineOnly ? T.engineOnly : "") + T.readAt(when.toLocaleString(locale(),
+      when.toDateString() === new Date().toDateString() ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" })) : T.scanHint);
+  $("scan-meter").hidden = busy !== "scan" && busy !== "clear";
+  $("scan-meter").firstElementChild.style.transform = `scaleX(${step ? step.done / step.total : 0})`;
+  if (busy) return; // the old list stays until the new one arrives
+  const line = (title, list) => list.length ? [el("div", { className: "units" }, el("h3", { textContent: title }),
+    el("p", { textContent: list.map(m => m.name[lang]).join(", ") }))] : [];
+  $("fault-list").replaceChildren(
+    ...(report?.cleared?.length ? [el("section", {}, el("h3", { textContent: T.clearResult }),
+      el("ul", { className: "plain" }, ...report.cleared.map(clearedItem)))] : []),
+    ...bad.map(m => el("section", {}, unitTitle(m), el("ul", {}, ...m.faults.map(faultItem)))),
+    ...(failed.length ? [el("section", {}, el("h3", { textContent: T.failedUnits }), el("ul", { className: "plain" },
+      ...failed.map(m => el("li", {}, el("b", { textContent: m.name[lang] }), " ", errorText(m.error)))))] : []),
+    ...(report && !report.engineOnly ? [
+      ...line(T.cleanUnits, modules.filter(m => m.state === "ok" && !m.faults.length)),
+      ...line(T.silentUnits, modules.filter(m => m.state === "silent"))] : []));
+}
+
+// ---- All values
+
+let valueCells = new Map();
+
+function buildValues() {
+  $("search").placeholder = T.search;
+  $("search").setAttribute("aria-label", T.search);
+  const q = $("search").value.trim().toLowerCase();
+  valueCells = new Map();
+  const items = defs.measurements
+    .filter(m => !q || [m.name, ...Object.values(m.label)].some(s => s.toLowerCase().includes(q)))
+    .sort((a, b) => a.label[lang].localeCompare(b.label[lang], locale()));
+  $("value-list").replaceChildren(...items.map(m => {
+    const box = el("input", { type: "checkbox", checked: selected.includes(m.name) }), value = el("b");
+    valueCells.set(m.name, value);
+    box.onchange = () => setSelected(box.checked ? [...selected, m.name] : selected.filter(n => n !== m.name));
+    return el("li", {}, el("label", { title: m.label.de }, box, el("span", { textContent: m.label[lang] }), value));
+  }));
+  drawValues();
+}
+
+function drawValues() {
+  for (const [n, value] of valueCells) {
+    value.textContent = selected.includes(n) ? `${show(n)} ${byName.get(n).unit[lang]}` : "";
+  }
+}
+
+function setSelected(names) {
+  selected = names;
+  store.set("selected", names);
+  for (const n of [...samples.keys()]) if (!names.includes(n)) { latest.delete(n); samples.delete(n); }
+  api("POST", "channels", { names }).catch(() => { /* sent again on reconnect */ });
+  buildEngine();
+  drawValues();
+}
+
+// ---- Recordings
+
+const recCharts = new ChartGroup($("rec-charts"));
+let recording = null;
+
+async function loadRecordings() {
+  const list = await (await api("GET", "recordings")).json();
+  $("rec-note").textContent = list.length ? T.recPick : T.recNone;
+  $("rec-list").replaceChildren(...list.map(f => {
+    const [date, time] = f.name.replace(".csv", "").split("_");
+    const when = new Date(`${date}T${time?.replaceAll("-", ":")}`);
+    const name = isNaN(when) ? f.name : when.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
+    const open = el("button", { type: "button", textContent: name, onclick: () => openRecording(f.name) });
+    if (recording?.name === f.name) open.setAttribute("aria-current", "true");
+    return el("li", {}, open, el("a", {
+      href: `/api/recordings/${encodeURIComponent(f.name)}`, textContent: T.csv, download: f.name,
+    }));
+  }));
+}
+
+async function openRecording(name) {
+  const text = await (await api("GET", `recordings/${encodeURIComponent(name)}`)).text();
+  const rows = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/).map(r => r.split(";"));
+  const number = s => s ? Number(s.replace(",", ".")) : null;
+  const body = rows.slice(1).map(r => r.map(number));
+  const columns = rows[0].slice(1).map((head, i) => {
+    const m = head.match(/^(.*) \[(.*)\]$/);
+    return { title: m ? m[1] : head, unit: m ? m[2] : "", on: i < 4, points: body.map(r => [r[0], r[i + 1]]) };
+  });
+  recording = { name, columns, end: Math.max(1, body.at(-1)?.[0] ?? 1) };
+  loadRecordings();
+  drawRecording();
+}
+
+function drawRecording() {
+  recCharts.clear();
+  const columns = recording?.columns ?? [];
+  $("rec-columns").replaceChildren(...columns.map(c => {
+    const b = el("button", { type: "button", textContent: c.title, onclick: () => { c.on = !c.on; drawRecording(); } });
+    b.setAttribute("aria-pressed", c.on);
+    return b;
+  }));
+  for (const c of columns.filter(c => c.on)) {
+    recCharts.add({
+      title: c.title, unit: c.unit, locale: locale(), format: v => format(v, c.unit),
+      series: [{ points: () => c.points }],
+      window: () => [0, recording.end],
+      timeLabel: t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`,
+    });
+  }
+}
+
+// ---- Frame: tabs, language, connection
+
+const DRAW = { engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
+let tab = location.hash.slice(1);
+if (!TEXT.cs.tabs[tab]) tab = "engine";
+
+function openTab(name) {
+  tab = name;
+  history.replaceState(null, "", `#${name}`);
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== name;
+  for (const b of $("tabs").children) {
+    if (b.dataset.tab === name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  DRAW[name]?.();
+  if (name === "recordings") loadRecordings();
+}
+
+function drawStatus(down = false) {
+  const on = !down && status?.state === "connected";
+  const error = status?.error ? ` (${T.errors[status.error] ?? status.error})` : "";
+  $("link").classList.toggle("on", on);
+  $("link").lastElementChild.textContent = down ? T.appDown
+    : on ? `${T.connected}, ${format(status.rate)} ${T.perSec}` : T.connecting + error;
+  $("sim").hidden = !status?.simulated;
+  $("help").hidden = on || !status;
+  $("cyl-test").textContent = status?.cylinder_test ? T.cylStop : T.cylStart;
+  $("cyl-test").disabled = !on;
+  const r = status?.recording;
+  $("rec").classList.toggle("on", !!r);
+  $("rec").textContent = r ? `${T.stop} (${r.rows})` : T.rec;
+  $("rec").disabled = down || (!r && !on);
+}
+
+function setLanguage() {
+  T = TEXT[lang];
+  document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll("[data-t]")) e.textContent = T[e.dataset.t];
+  $("lang").textContent = lang === "cs" ? "English" : "Česky";
+  $("tabs").replaceChildren(...Object.entries(T.tabs).map(([key, name]) => {
+    const b = el("button", { type: "button", textContent: name, onclick: () => openTab(key) });
+    b.dataset.tab = key;
+    return b;
+  }));
+  buildEngine();
+  buildValues();
+  drawFaults();
+  drawRecording();
+  drawStatus();
+  openTab(tab);
+}
+
+$("lang").onclick = () => { lang = lang === "cs" ? "en" : "cs"; store.set("lang", lang); setLanguage(); };
+$("rec").onclick = async () => {
+  try {
+    if (status.recording) {
+      await api("DELETE", "recording");
+      if (tab === "recordings") loadRecordings();
+    } else {
+      await api("POST", "recording", { lang });
+    }
+  } catch (e) { alert(`${T.failed}: ${e.message}`); }
+};
+$("cyl-test").onclick = async () => {
+  const on = !status.cylinder_test;
+  try {
+    // the corrections have to be among the values being read
+    if (on && !defs.cylinders.every(n => selected.includes(n))) setSelected([...new Set([...selected, ...defs.cylinders])]);
+    for (const n of defs.cylinders) latest.delete(n);
+    status = await (await api("POST", "cylinder-test", { on })).json();
+    drawStatus();
+    drawCylinders();
+  } catch (e) { alert(`${T.failed}: ${T.errors[e.message] ?? e.message}`); }
+};
+$("scan").onclick = () => readFaults("scan");
+$("clear").onclick = askClear;
+$("fault-load").onclick = () => readFaults("faults");
+$("search").oninput = buildValues;
+$("defaults").onclick = () => { setSelected([...defs.defaults]); buildValues(); };
+
+try { report = await (await api("GET", "scan")).json(); } catch { /* no scan saved yet */ }
+setLanguage();
+
+const events = new EventSource("/api/events");
+let fresh = true;
+events.onopen = () => {
+  fresh = true; // the server replays its history on every new connection
+  api("POST", "channels", { names: selected }).catch(() => {});
+};
+events.onerror = () => { latest.clear(); drawStatus(true); DRAW[tab]?.(); };
+events.onmessage = e => {
+  const msg = JSON.parse(e.data), before = status?.state;
+  status = msg.status;
+  if (fresh) { samples.clear(); fresh = false; }
+  for (const { t, v } of msg.samples) {
+    lastTime = t;
+    for (const n in v) {
+      if (!selected.includes(n)) continue;
+      if (!samples.has(n)) samples.set(n, []);
+      const list = samples.get(n);
+      list.push([t, v[n]]);
+      if (list.length > 2000) list.splice(0, 1000);
+      latest.set(n, v[n]);
+    }
+  }
+  if (status.state !== "connected") {
+    latest.clear();
+  }
+  drawStatus();
+  DRAW[tab]?.();
+};

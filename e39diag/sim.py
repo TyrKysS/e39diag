@@ -1,0 +1,204 @@
+"""In-memory stand-in for the car, used for development and tests.
+
+The simulated DDE only answers when the line is configured the way its
+concept expects, like the real ECU, so probe fallbacks can be tested.
+Every answer it gives is invented: nothing here comes from a real car.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+
+from . import ds2
+from .defs import Definitions
+from .kwp import (DDE, STAR_BYTE_GAP, TESTER, KwpFrameError, build_frame, build_star_frame, parse_frame,
+                  parse_star_frame)
+from .log import CommLog
+from .transport import PARITY_EVEN, PARITY_NONE
+
+# Concept -> (baud, parity, needs fast init)
+CONCEPTS = {
+    "kwp2000star": (9600, PARITY_EVEN, False),
+    "kwp2000": (10400, PARITY_NONE, True),
+}
+
+FAKE_IDENT = bytes([0x5A, 0x80]) + b"SIM0000000" + b"SIMULATED DDE"
+
+# Same two faults (code + cause bits) the car reported on 2026-12-20.
+FAULTS = bytes.fromhex("350580 040420")
+
+# Other control units: address -> {request data: reply data after the status byte}.
+# The idents of 80, D0, 44 and 56 were sent by the car; every fault here is invented.
+MODULES = {
+    0x56: {"00": "06 75 89 71 55 10 16 3c 06 01 08 03 18",
+           "53": "00 00 00 00 00 02 46 46 00 00 00 00", "04 01": "01 21 01 02 00 00 00"},
+    0xA4: {"00": "00 00 00 00 29 37 29 40 00 00 97 c1 e0", "04 00": "00"},
+    0x80: {"00": "f6 91 49 14 19 07 36 12 37 02 10 18 05 42", "04 01": "01 ce 04 02"},
+    0xD0: {"00": "06 90 84 66 02 18 13 00 24 01 09 42", "04 00": "01", "04 01": "01 79 41",
+           "04 02": "00", "04 03": "00", "04 04": "00"},
+    0x44: {"00": "86 90 56 66 03 81 81 07 34 02 02 08", "04 00": "00", "04 01": "00"},
+    0x5B: {"00": "1b 17 00 dc 00 00 50 2b 00 2c 1d aa 3f", "04 01": "00"},
+    0x60: {"00": "00 24 01 7f 2c 23 00 25 3f 03 2b 60 00"},  # answers, but not to fault requests
+}
+
+
+def module_reply(raw: bytes, cleared: set[int]) -> bytes:
+    try:
+        addr, data = ds2.parse_frame(raw)
+    except ds2.Ds2Error:
+        return b""
+    if addr not in MODULES:
+        return b""
+    reply = MODULES[addr].get(data.hex(" "))
+    if data[:1] == b"\x05":
+        cleared.add(addr)
+        reply = ""
+    elif addr in cleared and data[:1] == b"\x04" and reply:
+        reply = "00"
+    return ds2.build_frame(addr, b"\xff" if reply is None else b"\xa0" + bytes.fromhex(reply))
+
+
+def engine(t: float) -> dict[str, float]:
+    """An invented engine: idles, then is revved every 20 seconds."""
+    phase = t % 20
+    pedal = 100 * math.exp(-((phase - 12) / 2.2) ** 2)
+    load = 100 * math.exp(-((phase - 13) / 2.6) ** 2)  # turbo and revs lag the pedal
+    rpm = 760 + 27 * load + 6 * math.sin(t * 5)
+    values = {
+        "dzmNmit": rpm, "mrmPWGfi": pedal, "mrmM_EAKT": 7 + pedal * 0.4,
+        "ldmP_Lsoll": 1010 + 11.5 * pedal, "ldmP_Llin": 985 + 11 * load + 5 * math.sin(t * 3),
+        "zumPQsoll": 290 + 9.5 * pedal, "anmKDF": 288 + 9.2 * load + 6 * math.sin(t * 7),
+        "armM_Lsoll": 340 + 5 * pedal, "armM_List": 420 + 4.6 * load + 4 * math.sin(t * 4),
+        "anmWTF": 88 - 70 * math.exp(-t / 240), "anmLTF": 24,
+        "anmUBT": 14.1 + 0.05 * math.sin(t), "fgmFGAKT": 0, "fbmBSTZ_UB": 1234.5,
+    }
+    for i, base in enumerate((0.4, -0.7, 0.2, 1.6, -1.1, -0.4), start=1):
+        values[f"dzmzMk{i}"] = base + 0.12 * math.sin(t * 2 + i)
+    return values
+
+
+class SimDde:
+    def __init__(self, concept: str = "kwp2000star", pending_once: bool = False,
+                 defs: Definitions | None = None):
+        self.by_addr = {m.addr: m for m in defs.measurements.values()} if defs else {}
+        self.star = concept == "kwp2000star"
+        self.t0 = time.monotonic()
+        self.baud, self.parity, self.needs_init = CONCEPTS[concept]
+        self.parse = parse_star_frame if self.star else parse_frame
+        self.build = build_star_frame if self.star else build_frame
+        self.awake = not self.needs_init
+        self.pending_once = pending_once
+        self.cylinder_test = False
+        self.faults = FAULTS
+
+    def handle(self, raw: bytes, baud: int, parity: str, byte_gap: float = 0.0) -> bytes:
+        if self.star and byte_gap < STAR_BYTE_GAP:
+            return b""  # the real DDE ignores bytes sent back to back
+        if (baud, parity) != (self.baud, self.parity) or not self.awake:
+            return b""
+        try:
+            frame = self.parse(raw)
+        except KwpFrameError:
+            return b""
+        if frame.target != DDE:
+            return b""
+        sid = frame.data[0]
+        replies = []
+        if self.pending_once:
+            self.pending_once = False
+            replies.append(bytes([0x7F, sid, 0x78]))
+        if sid == 0x81:
+            replies.append(bytes([0xC1, 0xEF, 0x8F]))
+        elif sid == 0x1A:
+            replies.append(FAKE_IDENT)
+        elif sid == 0x18:
+            replies.append(bytes([0x58, len(self.faults) // 3]) + self.faults)
+        elif frame.data == b"\x14\x00\x00":  # the glow fault is real, so it comes straight back
+            self.faults = FAULTS[:3]
+            replies.append(b"\x54\x00\x00")
+        elif sid == 0x17:  # detail: code, counter, how often, state, 3 x (causes, conditions)
+            glow = frame.data[1:3] == b"\x35\x05"
+            stored = (b"\x80" if glow else b"\x20") + bytes.fromhex("20 78 18 50 59 10")
+            replies.append(b"\x57\x01" + frame.data[1:3] + bytes([40, 3, 4 if glow else 0])
+                           + stored * 3)
+        elif sid == 0x2C and self.by_addr:
+            replies.append(self._measure(frame.data[2:]))
+        elif frame.data in (b"\x31\x40\x00", b"\x32\x40\x00"):
+            self.cylinder_test = sid == 0x31
+            replies.append(bytes([sid + 0x40]) + frame.data[1:])
+        elif sid == 0x3E:
+            replies.append(b"\x7E")
+        else:
+            replies.append(bytes([0x7F, sid, 0x11]))
+        return b"".join(self.build(TESTER, DDE, r) for r in replies)
+
+    def _measure(self, addrs: bytes) -> bytes:
+        now = engine(time.monotonic() - self.t0)
+        if not self.cylinder_test:  # like the car: zeros until the test is started
+            now |= {f"dzmzMk{i}": 0 for i in range(1, 7)}
+        out = b"\x6c\x10"
+        for i in range(0, len(addrs), 2):
+            m = self.by_addr.get(int.from_bytes(addrs[i:i + 2], "big"))
+            if m is None:
+                return b"\x7f\x2c\x31"
+            # values the invented engine does not model read as "not available"
+            raw = m.encode(now[m.name]) if m.name in now else 0x7FFF
+            out += raw.to_bytes(2, "big")
+        return out
+
+    def wake(self, baud: int) -> None:
+        if self.needs_init and baud == self.baud:
+            self.awake = True
+
+
+class SimTransport:
+    def __init__(self, ecu: SimDde | None = None, echo: bool = True, log: CommLog | None = None,
+                 delay: float = 0.0, modules: bool = False):
+        self.delay = delay
+        self.modules = modules
+        self.ecu = ecu or SimDde()
+        self.echo = echo
+        self.log = log or CommLog()
+        self.baud, self.parity = 9600, PARITY_EVEN
+        self._rx = b""
+        self.cleared: set[int] = set()
+        self.echo_seen: bool | None = None
+
+    def configure(self, baud: int, parity: str) -> None:
+        self.baud, self.parity = baud, parity
+        self._rx = b""
+        self.log.note(f"configure {baud} 8{parity}1 (simulated)")
+
+    def set_lines(self, dtr: bool, rts: bool) -> None:
+        self.log.note(f"lines DTR={int(dtr)} RTS={int(rts)} (simulated)")
+
+    def flush_input(self) -> None:
+        self._rx = b""
+
+    def write(self, data: bytes, byte_gap: float = 0.0) -> None:
+        self.log.tx(data)
+        reply = self.ecu.handle(data, self.baud, self.parity, byte_gap)
+        if not reply and self.modules and (self.baud, self.parity) == (9600, PARITY_EVEN):
+            reply = module_reply(data, self.cleared)
+        if self.delay:
+            time.sleep(self.delay)
+        if self.echo:
+            self.echo_seen = True
+            self.log.note(f"echo ok ({len(data)} B)")
+        else:
+            self.echo_seen = False
+        self._rx += reply
+
+    def read(self, n: int, timeout: float) -> bytes:
+        out, self._rx = self._rx[:n], self._rx[n:]
+        if out:
+            self.log.rx(out)
+        return out
+
+    def fast_init(self, method: str = "break") -> None:
+        self.log.note(f"fast init ({method}, simulated)")
+        self.ecu.wake(self.baud)
+
+    def close(self) -> None:
+        self.log.note("closed (simulated)")

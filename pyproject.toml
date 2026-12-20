@@ -1,0 +1,26 @@
+[project]
+name = "e39diag"
+version = "0.1.0"
+description = "Diagnostics for BMW E39 530d (M57, DDE 4.0) over a K+DCAN cable"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.168.3",
+    "pyserial>=3.5",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+e39diag = "e39diag.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

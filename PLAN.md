@@ -1,0 +1,133 @@
+# Plán vývoje
+
+Dokument popisuje technické řešení, dokončené etapy a plánované iterace. Přehled funkcí a návod k použití obsahuje [README](README.md).
+
+## Cíl
+
+Diagnostický nástroj pro BMW E39 530d s motorem M57, nezávislý na programu INPA a systému Windows. Rozsah tvoří čtení živých dat,
+čtení a mazání chybových kódů. Kódování, programování jednotek a ovládání akčních členů součástí projektu nejsou.
+
+## Architektura
+
+```
+┌──────────────────────────────────────────────┐
+│ Webové rozhraní (JavaScript)                 │
+├──────────────────────────────────────────────┤
+│ API a správa spojení (FastAPI)               │  web.py, session.py
+├───────────────────────┬──────────────────────┤
+│ Řídicí jednotka motoru│ Ostatní jednotky     │  dde.py | modules.py, best2.py
+├───────────────────────┼──────────────────────┤
+│ KWP2000*              │ DS2                  │  kwp.py | ds2.py
+├───────────────────────┴──────────────────────┤
+│ Sériová linka            │ Simulátor vozu    │  transport.py | sim.py
+└──────────────────────────────────────────────┘
+```
+
+Aplikace běží přímo v operačním systému. Kontejnerizace byla zamítnuta, protože Docker Desktop v macOS nepředává do kontejneru
+zařízení USB.
+
+## Technická zjištění
+
+### Komunikace
+
+| Oblast | Řídicí jednotka motoru | Ostatní jednotky |
+|---|---|---|
+| Protokol | KWP2000\* | DS2 |
+| Linka | 9600 Bd, 8E1, bez inicializace | 9600 Bd, 8E1 |
+| Rámec | `B8 cíl zdroj délka data XOR` | `adresa délka data XOR` |
+| Čtení chyb | `18 00 00 00`, detail `17 <kód>` | `04 <blok>` |
+| Mazání chyb | `14 00 00` | `05`, světla `05 <blok>` |
+
+- Jednotka motoru vyžaduje pauzu mezi bajty dotazu, ověřená hodnota je 5 ms. Mezi dotazy se dodržuje pauza 30 ms.
+- Živá data se čtou službou `2C 10` s adresami veličin, nejvýše 7 veličin v jednom dotazu.
+- Korekce po válcích jsou dostupné po spuštění testu `31 40 00`, test ukončuje `32 40 00`.
+- Jednotka podporuje také KWP2000 rychlostí 10 400 Bd a BMW-FAST rychlostí 115 200 Bd. Tyto režimy se zatím nepoužívají.
+
+### Definice jednotek
+
+- Chyby ostatních jednotek dekódují původní programy ze souborů SGBD ve vlastním interpretu. Povoleny jsou pouze úlohy pro
+  inicializaci, identifikaci a čtení chyb.
+- Pro jednotku motoru referenčního vozu vybírá skupinový soubor variantu `DDE40KW0`. Definice veličin pocházejí z `D40M57A1`,
+  veličiny neplatné pro `DDE40KW0` jsou vyřazeny.
+- Soubory SGBD a texty z nich nejsou součástí repozitáře a ukládají se do `data/private/`.
+
+### Bezpečnostní opatření
+
+- Každý dotaz při čtení ostatních jednotek se kontroluje proti seznamu povolených čtecích služeb.
+- Mazání používá pevný seznam příkazů, ověřený proti EDIABAS v simulačním režimu.
+- Před mazáním se jednotky načtou a jejich stav uloží. Jednotka, kterou nelze načíst, se nemaže.
+- Mazání při běžícím motoru aplikace odmítne. Chyby airbagu se nemažou a přihlášení k airbagu se neodesílá.
+
+## Dokončené iterace
+
+| Iterace | Obsah | Ověření |
+|---|---|---|
+| 0 | Komunikace s řídicí jednotkou motoru, simulátor | na voze, Windows |
+| 1 | Import definic ze souborů SGBD, české a anglické překlady | automatické testy |
+| 2 | Čtení chybových kódů motoru | na voze, shoda s INPA |
+| 3 | Živá data a záznam do CSV | na voze |
+| 4 | Webové rozhraní, korekce po válcích | na voze |
+| 5 | Čtení chyb celého vozu | na voze, 10 jednotek |
+| 6 | Mazání chyb ve zvolených jednotkách | simulátor, shoda příkazů s EDIABAS |
+
+## Plánované iterace
+
+### Iterace 7: Ověření na voze a v macOS
+
+- Mazání chyb po jednotlivých jednotkách s kontrolním čtením.
+- Komunikace s vozem a spouštěcí soubor v systému macOS na procesoru Apple Silicon.
+- Srovnání živých dat s INPA při volnoběhu a zvýšených otáčkách.
+- Záznam dat za jízdy.
+
+**Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze ve Windows a macOS, odchylky od INPA jsou zdokumentovány.
+
+### Iterace 8: Bezpečnost a spolehlivost
+
+- Kontrola verze jednotky před mazáním, povoleny budou pouze ověřené verze.
+- Kontrola typu řídicí jednotky motoru před čtením živých dat.
+- Srozumitelná hlášení při ztrátě spojení, vypnutém zapalování a obsazeném portu.
+- Uložení průběhu komunikace pro diagnostiku problémů přímo z rozhraní.
+
+**Kritérium dokončení:** nepodporovaný vůz aplikace rozpozná a nepovolí na něm mazání ani chybné zobrazení živých dat.
+
+### Iterace 9: Nezávislost na souborech BMW
+
+- Simulátor s vlastními ukázkovými daty, spustitelný ihned po instalaci.
+- Distribuce vlastních překladů bez původních německých textů.
+- Průvodce importem souborů SGBD ve webovém rozhraní.
+
+**Kritérium dokončení:** po stažení repozitáře lze spustit simulátor bez dalších souborů.
+
+### Iterace 10: Rychlost živých dat
+
+- Měření doby odezvy a zkrácení pauz mezi bajty a dotazy.
+- Ověření režimů 10 400 Bd a 115 200 Bd.
+- Volitelná skupina veličin s vyšší prioritou čtení.
+
+**Kritérium dokončení:** obnovovací frekvence hlavních veličin alespoň 5 Hz bez výpadků.
+
+### Iterace 11: Rozšíření diagnostiky
+
+- Živá data dalších jednotek, nejprve klimatizace.
+- Porovnání dvou záznamů a dvou výpisů chyb.
+- Export výsledků diagnostiky do přehledného protokolu.
+
+**Kritérium dokončení:** živá data alespoň jedné další jednotky jsou ověřena na voze.
+
+### Iterace 12: Zveřejnění
+
+- Volba licence s ohledem na použité reference.
+- Anglická dokumentace.
+- Automatické testy v systémech Windows, macOS a Linux.
+- Samostatná aplikace pro macOS a první označené vydání.
+
+**Kritérium dokončení:** veřejný repozitář s licencí, anglickou dokumentací a instalovatelným vydáním.
+
+## Rizika
+
+| Riziko | Opatření |
+|---|---|
+| Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 7, nastavitelné pauzy |
+| Jiné verze jednotek v ostatních vozech | kontrola verzí v iteraci 8 |
+| Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 9 |
+| Nestabilita při vyšší přenosové rychlosti | zachování režimu 9600 Bd jako výchozího |

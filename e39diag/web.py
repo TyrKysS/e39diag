@@ -1,0 +1,146 @@
+"""Local web app. Serves only this computer (127.0.0.1) and works offline."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .modules import CLEAR
+from .sgbd import SgbdError
+from .session import CYLINDERS, DEFAULT_CHANNELS, ERRORS, Session
+
+STATIC = Path(__file__).parent / "static"
+
+
+class Channels(BaseModel):
+    names: list[str]
+
+
+class CylinderTest(BaseModel):
+    on: bool
+
+
+class ClearRequest(BaseModel):
+    units: list[str]  # addresses as the scan reports them, e.g. "5B"
+
+
+class RecordingStart(BaseModel):
+    lang: str = "en"
+
+
+def from_app(x_e39diag: str | None = Header(None)) -> None:
+    """Other websites cannot send this header, so they cannot control the app."""
+    if x_e39diag != "1":
+        raise HTTPException(403, "missing X-E39diag header")
+
+
+def create_app(session: Session) -> FastAPI:
+    closing = asyncio.Event()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        session.start()
+        yield
+        closing.set()
+        await asyncio.to_thread(session.stop)
+
+    app = FastAPI(title="e39diag", lifespan=lifespan)
+    app.state.session = session
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+
+    @app.get("/api/definitions")
+    def definitions():
+        return {
+            "measurements": [{"name": m.name, "label": m.label, "unit": m.unit}
+                             for m in session.defs.measurements.values()],
+            "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
+            "cylinders": CYLINDERS,
+            "clearable": [f"{a:02X}" for a in CLEAR],
+        }
+
+    @app.get("/api/status")
+    def status():
+        return session.status()
+
+    @app.get("/api/events")
+    async def events():
+        async def stream():
+            seq = 0
+            while not closing.is_set():
+                seq, samples = session.samples_since(seq)
+                yield f"data: {json.dumps({'status': session.status(), 'samples': samples})}\n\n"
+                await asyncio.to_thread(session.wait, 1.0)
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/channels", dependencies=[Depends(from_app)])
+    def channels(body: Channels):
+        return {"selected": session.select(body.names)}
+
+    @app.post("/api/faults", dependencies=[Depends(from_app)])
+    def faults():
+        try:
+            return {"faults": [f.describe(session.defs) for f in session.faults()]}
+        except (*ERRORS, TimeoutError) as e:
+            raise HTTPException(503, str(e) or "the car did not answer in time") from e
+
+    @app.post("/api/cylinder-test", dependencies=[Depends(from_app)])
+    def cylinder_test(body: CylinderTest):
+        try:
+            session.set_cylinder_test(body.on)
+        except (*ERRORS, TimeoutError) as e:
+            raise HTTPException(503, str(e) or "the car did not answer in time") from e
+        return session.status()
+
+    @app.post("/api/scan", dependencies=[Depends(from_app)])
+    def scan():
+        try:
+            return session.scan()
+        except (*ERRORS, SgbdError, TimeoutError) as e:
+            raise HTTPException(503, str(e) or "the car did not answer in time") from e
+
+    @app.post("/api/clear", dependencies=[Depends(from_app)])
+    def clear(body: ClearRequest):
+        """Clears only the units named here. An empty list is an error, never "everything"."""
+        try:
+            return session.clear_faults([int(u, 16) for u in body.units])
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        except (*ERRORS, SgbdError, TimeoutError) as e:
+            raise HTTPException(503, str(e) or "the car did not answer in time") from e
+
+    @app.get("/api/scan")
+    def last_scan():
+        return session.last_scan()
+
+    @app.post("/api/recording", dependencies=[Depends(from_app)])
+    def start_recording(body: RecordingStart):
+        session.start_recording(body.lang if body.lang in ("en", "cs") else "en")
+        return session.status()
+
+    @app.delete("/api/recording", dependencies=[Depends(from_app)])
+    def stop_recording():
+        return {"file": session.stop_recording()}
+
+    @app.get("/api/recordings")
+    def recordings():
+        files = sorted(session.recordings.glob("*.csv"), reverse=True)
+        return [{"name": f.name, "size": f.stat().st_size} for f in files]
+
+    @app.get("/api/recordings/{name}")
+    def recording(name: str):
+        known = {f.name: f for f in session.recordings.glob("*.csv")}
+        if name not in known:
+            raise HTTPException(404, "no such recording")
+        return FileResponse(known[name], media_type="text/csv", filename=name)
+
+    app.mount("/", StaticFiles(directory=STATIC, html=True))
+    return app

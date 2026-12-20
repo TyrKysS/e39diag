@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E39 530d</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 12a6 6 0 1 1 12 0M8 12l3-5' fill='none' stroke='%23257de0' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>E39 530d</h1>
+  <p id="link" role="status"><i></i><span></span></p>
+  <button id="rec" type="button"></button>
+  <button id="lang" type="button"></button>
+</header>
+<p id="sim" hidden data-t="sim"></p>
+<nav id="tabs"></nav>
+<main>
+  <section id="engine">
+    <div class="cluster">
+      <p class="rpm"><b id="rpm">–</b> <span id="rpm-unit"></span></p>
+      <div class="meter"><i id="rpm-bar"></i></div>
+      <p class="hint" id="help" data-t="help" hidden></p>
+      <dl id="readings"></dl>
+    </div>
+    <div id="charts"></div>
+  </section>
+  <section id="cylinders" hidden>
+    <div class="row"><h2 data-t="cylTitle"></h2><button id="cyl-test" class="main" type="button"></button></div>
+    <p class="hint" data-t="cylHint"></p>
+    <div id="cyl"></div>
+  </section>
+  <section id="faults" hidden>
+    <div class="row"><h2 id="fault-title"></h2><button id="scan" class="main" type="button" data-t="scanCar"></button><button id="fault-load" type="button" data-t="readFaults"></button></div>
+    <p class="hint" id="fault-note" role="status"></p>
+    <div class="meter" id="scan-meter" hidden><i></i></div>
+    <div class="row" id="clear-row" hidden><p class="hint" data-t="clearHint"></p><button id="clear" type="button"></button></div>
+    <div id="fault-list"></div>
+  </section>
+  <section id="values" hidden>
+    <div class="row"><h2 data-t="valuesTitle"></h2><input id="search" type="search" autocomplete="off"><button id="defaults" type="button" data-t="defaults"></button></div>
+    <p class="hint" data-t="valuesHint"></p>
+    <ul id="value-list"></ul>
+  </section>
+  <section id="recordings" hidden>
+    <h2 data-t="recTitle"></h2>
+    <p class="hint" id="rec-note"></p>
+    <div class="split"><ul id="rec-list"></ul><div><div id="rec-columns"></div><div id="rec-charts"></div></div></div>
+  </section>
+</main>
+<dialog id="clear-dialog" aria-labelledby="clear-title">
+  <h2 id="clear-title"></h2>
+  <ul id="clear-units"></ul>
+  <p id="clear-text"></p>
+  <form method="dialog"><button value="no" autofocus data-t="cancel"></button><button value="yes" class="danger" data-t="clearYes"></button></form>
+</dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>

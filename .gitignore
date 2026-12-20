@@ -1,0 +1,12 @@
+# BMW SGBD files and anything extracted from them stay local
+*.prg
+*.PRG
+*.grp
+*.GRP
+data/private/
+logs/*
+!logs/.gitkeep
+__pycache__/
+.venv/
+.pytest_cache/
+*.egg-info/
