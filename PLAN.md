@@ -72,14 +72,14 @@ zařízení USB.
 | 3 | Živá data a záznam do CSV | na voze |
 | 4 | Webové rozhraní, korekce po válcích | na voze |
 | 5 | Čtení chyb celého vozu | na voze, 10 jednotek |
-| 6 | Mazání chyb ve zvolených jednotkách | simulátor, shoda příkazů s EDIABAS |
+| 6 | Mazání chyb ve zvolených jednotkách | na voze, 7 jednotek, shoda příkazů s EDIABAS |
 | 8 | Kontrola verzí jednotek, příčiny ztráty spojení, záznam komunikace | automatické testy, pravidlo pro motor shodné s EDIABAS |
 
 ## Plánované iterace
 
 ### Iterace 7: Ověření na voze a v macOS
 
-- Mazání chyb po jednotlivých jednotkách s kontrolním čtením.
+- Mazání chyb po jednotlivých jednotkách s kontrolním čtením: ověřeno ve Windows 20. 12. 2026, zbývá macOS.
 - Komunikace s vozem a spouštěcí soubor v systému macOS na procesoru Apple Silicon.
 - Srovnání živých dat s INPA při volnoběhu a zvýšených otáčkách.
 - Záznam dat za jízdy.

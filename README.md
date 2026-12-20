@@ -117,7 +117,7 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
 | Záznam do CSV | ověřeno na voze |
-| Mazání chyb | ověřeno v simulátoru, příkazy odpovídají EDIABAS |
+| Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Srovnání živých dat s INPA | neověřeno |
 | macOS | neověřeno |
 | Linux | neověřeno |
@@ -138,7 +138,7 @@ Testy na voze proběhly v systému Windows 11.
 
 | Iterace | Obsah |
 |---|---|
-| 7 | ověření mazání chyb na voze, ověření v macOS, srovnání s INPA |
+| 7 | ověření v macOS, srovnání s INPA |
 | 9 | test komponent: přístroje, kontrolky, světla, zadní dveře, ostřikovače |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |

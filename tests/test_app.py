@@ -205,6 +205,23 @@ def test_only_the_chosen_units_are_cleared(tmp_path, monkeypatch):
         assert c.get("/api/scan").json() == done
 
 
+def test_reading_again_decides_whether_a_busy_unit_was_cleared(tmp_path, monkeypatch):
+    t = SimTransport(SimDde(defs=DEFS), delay=0.005, modules=True)
+
+    def busy(_, addr, variant):  # both units answer "busy", only the first one erases
+        if addr == 0x80:
+            t.cleared.add(addr)
+        return "module status 0xA1 busy"
+
+    monkeypatch.setattr(modules, "scan", fake_scan([], {0x80: "KOMBI39C", 0x44: "EWS3"}))
+    monkeypatch.setattr(modules, "clear_module", busy)
+    monkeypatch.setattr("e39diag.session.CLEAR_SETTLE", 0)
+    with TestClient(create_app(make_session(tmp_path, lambda: t))) as c:
+        until(lambda: c.get("/api/status").json()["state"] == "connected")
+        done = c.post("/api/clear", headers=APP, json={"units": ["80", "44"]}).json()["cleared"]
+        assert {x["addr"]: x["error"] for x in done} == {"80": "", "44": "module status 0xA1 busy"}
+
+
 def test_nothing_is_cleared_while_the_engine_runs(tmp_path, monkeypatch):
     calls, t = [], SimTransport(SimDde(defs=DEFS), delay=0.005, modules=True)
     monkeypatch.setattr(modules, "scan", fake_scan(calls))

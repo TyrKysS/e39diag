@@ -79,6 +79,9 @@ DS2_READS = {0x00, 0x04, 0x53}
 DS2_EXACT = {b"\x90\xff\xff"}  # airbag manufacturer data
 KWP_READS = {0x18, 0x17, 0x1A, 0xA2, 0x3E}
 DS2_LOGIN = 0x95
+# On the car the first byte of a request sometimes arrives damaged. Another try helps then,
+# while a unit that stays silent is mostly not fitted and would only slow the scan down.
+TRIES_SILENT, TRIES_GARBLED = 2, 4
 
 
 def check_request(request: bytes, addr: int) -> None:
@@ -119,12 +122,13 @@ class CarLink:
             reply = bytes([self.addr, 4, ds2.STATUS_OK])
             return reply + bytes([ds2.xor(reply)])
         check_request(request, self.addr)
-        for attempt in (1, 2):
+        for attempt in range(1, TRIES_GARBLED + 1):
             try:
                 return self._exchange(request)
             except NoAnswer as e:
                 self.log.append({"tx": request.hex(" "), "rx": "", "error": str(e)})
-                if attempt == 2:
+                silent = isinstance(e.__cause__, (ds2.Ds2Timeout, kwp.KwpTimeout))
+                if attempt >= (TRIES_SILENT if silent else TRIES_GARBLED):
                     raise
         raise AssertionError
 

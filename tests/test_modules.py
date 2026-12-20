@@ -193,6 +193,32 @@ class DeafAtFirst(SimTransport):
             super().write(data, byte_gap)
 
 
+class Garbled(SimTransport):
+    """Reads the first requests back with a damaged first byte, as seen on the car."""
+
+    def __init__(self, bad: int):
+        super().__init__(modules=True)
+        self.bad = bad
+
+    def write(self, data, byte_gap=0.0):
+        if self.bad:
+            self.bad -= 1
+            self._rx = bytes([data[0] << 1 & 0xFF]) + data[1:]
+        else:
+            super().write(data, byte_gap)
+
+
+@pytest.mark.parametrize("bad, works", [(3, True), (4, False)])
+def test_damaged_request_is_repeated(bad, works):
+    link = modules.CarLink(Garbled(bad), 0x56)
+    if works:
+        assert link.transmit(bytes.fromhex("56 04 00"))[:1] == b"\x56"
+    else:
+        with pytest.raises(modules.NoAnswer):
+            link.transmit(bytes.fromhex("56 04 00"))
+    assert len(link.log) == 4
+
+
 def test_unit_that_is_always_fitted_gets_more_chances(folder):
     r = scan_module(DeafAtFirst(3), Module(0x80, "Cluster", "Budíky"), TEXTS, folder)
     assert r.state == "ok" and [e["rx"] for e in r.log[:3]] == ["", "", ""]

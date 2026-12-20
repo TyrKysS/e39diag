@@ -197,21 +197,30 @@ class Session:
             try:
                 backup = self._read_units(dde, "backup", wanted)
                 path = self._save(self.cleared, backup)
-                done = []
+                done, sent = [], set()
                 for m in backup["modules"]:
                     if m["state"] == "ok" and not m["faults"]:
                         continue
                     addr = int(m["addr"], 16)
                     self._progress("clear")(len(done), modules.Module(addr, **m["name"]))
+                    if m["state"] == "ok" and modules.CLEAR_VARIANTS[addr] == m["variant"]:
+                        sent.add(m["addr"])
                     error = (modules.clear_module(dde.t, addr, m["variant"]) if m["state"] == "ok"
                              else "could not be read, so it was not cleared")
                     done.append({"addr": m["addr"], "name": m["name"], "before": len(m["faults"]), "error": error})
                     self._save(self.cleared, backup | {"cleared": done}, path)
                 self._stop.wait(CLEAR_SETTLE)
                 try:
-                    return self._read_units(dde, "verify") | {"cleared": done}
+                    after = self._read_units(dde, "verify")
                 except ERRORS as e:
                     raise TransportError("the faults were cleared, but reading them again failed") from e
+                # The DSC answers "busy" while it is erasing, so an empty fault memory counts, not the answer.
+                empty = {m["addr"] for m in after["modules"] if m["state"] == "ok" and not m["faults"]}
+                for c in done:
+                    if c["error"] and c["addr"] in sent & empty:
+                        c["error"] = ""
+                self._save(self.cleared, backup | {"cleared": done}, path)
+                return after | {"cleared": done}
             finally:
                 self.scanning = None
                 dde.connect()
