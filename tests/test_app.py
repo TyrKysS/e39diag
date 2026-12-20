@@ -7,11 +7,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from e39diag import modules, sgbd
-from e39diag.dde import Dde, Fault
+from e39diag.dde import Dde, Fault, is_supported
 from e39diag.defs import Definitions
 from e39diag.kwp import KwpTimeout
+from e39diag.log import CommLog
 from e39diag.session import Session
 from e39diag.sim import SimDde, SimTransport
+from e39diag.transport import explain_open_error
 from e39diag.web import create_app
 
 RAW = {
@@ -169,14 +171,14 @@ def test_one_missed_reply_is_repeated():
     assert "dzmNmit" in dde.read(["dzmNmit"]) and dde.missed == 1
 
 
-def fake_scan(calls):
+def fake_scan(calls, versions=modules.CLEAR_VARIANTS):
     def scan(t, defs, texts, folder=None, progress=None, only=None):
         calls.append(only)
         out = []
         for m in modules.MODULES:
             if only is None or m.addr in only:
                 faults = [{"code": "1"}] if m.addr in (0x80, 0x44, 0xA4) and m.addr not in t.cleared else []
-                out.append(modules.Report(m, "failed" if m.addr == 0x56 else "ok", "X", faults))
+                out.append(modules.Report(m, "failed" if m.addr == 0x56 else "ok", versions.get(m.addr, "X"), faults))
         return out
     return scan
 
@@ -211,3 +213,82 @@ def test_nothing_is_cleared_while_the_engine_runs(tmp_path, monkeypatch):
         r = c.post("/api/clear", headers=APP, json={"units": ["80"]})
         assert (r.status_code, r.json()["detail"]) == (503, "the engine is running")
         assert not t.cleared and not calls
+
+
+@pytest.mark.parametrize("ident, ok", [
+    ("7789376530116603001", True),     # the car
+    ("7789376530110603001", True),
+    ("7789376530170603001", False),    # D40M57A1
+    ("7789376530120603001", False),    # not in BMW's table
+    ("7789376540116603001", False),    # DDE 4.1
+    ("", False),
+])
+def test_engine_version_decides_as_in_ediabas(ident, ok):
+    assert is_supported(b"\x5a\x80" + ident.encode()) is ok
+
+
+def test_another_engine_gets_no_live_values_and_no_clearing(tmp_path, monkeypatch):
+    calls, ecu = [], SimDde(defs=DEFS)
+    ecu.ident = b"\x5a\x807789376540116603001"
+    t = SimTransport(ecu, delay=0.005, modules=True)
+    monkeypatch.setattr(modules, "scan", fake_scan(calls))
+    with TestClient(create_app(make_session(tmp_path, lambda: t))) as c:
+        until(lambda: c.get("/api/status").json()["state"] == "connected")
+        assert c.get("/api/status").json()["supported"] is False
+        for path, body in (("clear", {"units": ["80"]}), ("faults", None), ("cylinder-test", {"on": True})):
+            r = c.post(f"/api/{path}", headers=APP, json=body)
+            assert (r.status_code, "not supported" in r.json()["detail"]) == (503, True)
+        assert not t.cleared and not calls and not ecu.cylinder_test
+        assert c.post("/api/scan", headers=APP).status_code == 200  # other units can be read
+        assert c.app.state.session.samples_since(0)[1] == []
+
+
+def test_another_version_of_a_unit_is_not_cleared(tmp_path, monkeypatch):
+    t = SimTransport(SimDde(defs=DEFS), delay=0.005, modules=True)
+    monkeypatch.setattr(modules, "scan", fake_scan([], {0x80: "KOMBI46R", 0x44: "EWS3"}))
+    monkeypatch.setattr("e39diag.session.CLEAR_SETTLE", 0)
+    with TestClient(create_app(make_session(tmp_path, lambda: t))) as c:
+        until(lambda: c.get("/api/status").json()["state"] == "connected")
+        done = c.post("/api/clear", headers=APP, json={"units": ["80", "44"]}).json()["cleared"]
+        assert {x["addr"]: "version" in x["error"] for x in done} == {"80": True, "44": False}
+        assert t.cleared == {0x44}
+
+
+@pytest.mark.parametrize("raised, shown", [
+    ("could not open port 'COM6': PermissionError(13, 'Access is denied.', None, 5)", "used by another program"),
+    ("could not open port 'COM6': PermissionError(13, 'Přístup byl odepřen.', None, 5)", "used by another program"),
+    ("[Errno 16] could not open port /dev/cu.usbserial: [Errno 16] Resource busy", "used by another program"),
+    ("[Errno 13] could not open port /dev/ttyUSB0: [Errno 13] Permission denied", "no permission"),
+    ("something new", "something new"),
+])
+def test_port_errors_are_explained(raised, shown):
+    assert shown in explain_open_error(OSError(raised))
+
+
+def test_lost_connection_says_what_is_wrong(tmp_path, monkeypatch):
+    monkeypatch.setattr("e39diag.session.RETRY_SECONDS", 0.01)
+    t = SimTransport(SimDde(defs=DEFS), delay=0.005)
+    s = make_session(tmp_path, lambda: t)
+    s.start()
+    try:
+        until(lambda: s.state == "connected")
+        t.ecu.handle = lambda *a: b""  # ignition off: the wire echoes, nobody answers
+        until(lambda: s.error == "no reply from ECU")
+        t.echo = False  # cable pulled out of the OBD socket
+        until(lambda: s.error == "no echo from the car")
+
+        def unplugged(*a):
+            raise OSError("ClearCommError failed")
+        t.write = unplugged  # cable pulled out of the computer
+        until(lambda: s.error == "the cable was disconnected")
+    finally:
+        s.stop()
+
+
+def test_communication_log_can_be_downloaded(tmp_path):
+    log = CommLog()
+    s = Session(DEFS, lambda: SimTransport(SimDde(defs=DEFS), log=log, delay=0.005), tmp_path, True, log)
+    with TestClient(create_app(s)) as c:
+        until(lambda: s.samples_since(0)[1])
+        r = c.get("/api/log")
+        assert "TX  b8 12 f1 02 1a 80 c3" in r.text and "attachment" in r.headers["content-disposition"]

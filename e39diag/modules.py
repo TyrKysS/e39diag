@@ -20,12 +20,11 @@ from typing import Callable
 from . import ds2, kwp
 from .best2 import Best2Error, Interpreter, NoAnswer, Program
 from .defs import PRIVATE_DIR, UNITS, Definitions
-from .dde import Fault
+from .dde import VARIANT as DDE_SGBD, Fault, is_supported
 from .sgbd import SgbdError
 from .transport import PARITY_EVEN, Transport
 
 SGBD_DIR = PRIVATE_DIR / "sgbd"
-DDE_SGBD = "DDE40KW0"  # what BMW's group file picks for the ident this car's DDE sent
 
 
 @dataclass(frozen=True)
@@ -161,13 +160,18 @@ CLEAR: dict[int, list[bytes]] = {
     **{addr: [b"\x05"] for addr in (0x56, 0x80, 0x44, 0x00, 0x5B, 0x57)},
     0xD0: [bytes([0x05, block]) for block in (1, 2, 3, 4)],
 }
+# The versions of the units these requests were checked for, against EDIABAS.
+CLEAR_VARIANTS = {kwp.DDE: DDE_SGBD, 0x56: "DSC57", 0x80: "KOMBI39C", 0xD0: "LCM_III", 0x44: "EWS3",
+                  0x00: "ZKE3", 0x5B: "IHKA39_5", 0x57: "LWS5_1B"}
 CLEAR_TIMEOUT = 3.0  # erasing takes a unit longer than answering
 
 
-def clear_module(t: Transport, addr: int) -> str:
+def clear_module(t: Transport, addr: int, variant: str) -> str:
     """Clear the stored faults of one unit. Returns what went wrong, or an empty string."""
     if addr not in CLEAR:
         raise Blocked(f"unit 0x{addr:02X} must not be cleared")
+    if CLEAR_VARIANTS[addr] != variant:
+        return "this version of the unit cannot be cleared"
     if addr == kwp.DDE:
         client = kwp.KwpClient(t, star=True, timeout=CLEAR_TIMEOUT)
     else:
@@ -320,6 +324,9 @@ def scan_module(t: Transport, module: Module, texts: Texts, folder: Path = SGBD_
     dde = module.addr == kwp.DDE
     try:
         if dde:
+            ident = link.transmit(bytes([kwp.STAR_FMT, kwp.DDE, kwp.TESTER, 2, 0x1A, 0x80]))
+            if not is_supported(ident[4:-1]):
+                raise Best2Error("this engine control unit is not supported")
             report.variant = DDE_SGBD
         else:
             is_present(link)

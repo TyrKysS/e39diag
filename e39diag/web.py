@@ -8,12 +8,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .modules import CLEAR
+from .modules import CLEAR_VARIANTS
 from .sgbd import SgbdError
 from .session import CYLINDERS, DEFAULT_CHANNELS, ERRORS, Session
 
@@ -63,12 +63,17 @@ def create_app(session: Session) -> FastAPI:
                              for m in session.defs.measurements.values()],
             "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
             "cylinders": CYLINDERS,
-            "clearable": [f"{a:02X}" for a in CLEAR],
+            "clearable": {f"{a:02X}": v for a, v in CLEAR_VARIANTS.items()},
         }
 
     @app.get("/api/status")
     def status():
         return session.status()
+
+    @app.get("/api/log")
+    def comm_log():
+        return PlainTextResponse(session.comm_log(), headers={
+            "Content-Disposition": 'attachment; filename="e39diag-log.txt"'})
 
     @app.get("/api/events")
     async def events():

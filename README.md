@@ -91,6 +91,11 @@ tlačítkem nebo zavřením aplikace.
 Mazání je dostupné po načtení celého vozu. Zahrnuje označené jednotky, bez označení všechny podporované jednotky s uloženou
 chybou. Podmínkou je zapnuté zapalování a vypnutý motor. Původní stav se ukládá do `logs/cleared/`.
 
+### Řešení potíží
+
+Při neúspěšném spojení rozhraní zobrazí pravděpodobnou příčinu: odpojený kabel, obsazený port, chybějící oprávnění, chybějící
+spojení s vozem nebo vypnuté zapalování. Průběh komunikace za posledních několik minut lze stáhnout na kartě *Záznamy*.
+
 ### Příkazová řádka
 
 | Příkaz | Popis |
@@ -121,9 +126,9 @@ Testy na voze proběhly v systému Windows 11.
 
 ## Známá omezení
 
-- Živá data jsou podporována pouze pro řídicí jednotku DDE 4.0 motoru M57.
-- Příkazy pro mazání chyb jsou ověřeny pro verze jednotek referenčního vozu. Aplikace verzi jednotky před mazáním nekontroluje,
-  použití na jiných vozech se proto nedoporučuje.
+- Živá data jsou podporována pouze pro řídicí jednotku DDE 4.0 motoru M57 (varianta `DDE40KW0`). Jinou jednotku aplikace rozpozná
+  a živá data ani mazání nepovolí.
+- Mazání chyb je povoleno pouze pro ověřené verze jednotek, tedy verze z referenčního vozu.
 - Mazání chyb airbagu není podporováno.
 - Obnovovací frekvence živých dat je přibližně 3 Hz.
 - České a anglické překlady názvů veličin a chyb nejsou součástí repozitáře. Bez nich se zobrazují původní německé texty.
@@ -134,7 +139,6 @@ Testy na voze proběhly v systému Windows 11.
 | Iterace | Obsah |
 |---|---|
 | 7 | ověření mazání chyb na voze, ověření v macOS, srovnání s INPA |
-| 8 | kontrola verzí jednotek, spolehlivost spojení |
 | 9 | simulátor a překlady nezávislé na souborech BMW |
 | 10 | zvýšení obnovovací frekvence na 5 Hz |
 | 11 | živá data dalších jednotek, protokol z diagnostiky |

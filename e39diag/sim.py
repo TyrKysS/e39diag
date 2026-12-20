@@ -23,7 +23,7 @@ CONCEPTS = {
     "kwp2000": (10400, PARITY_NONE, True),
 }
 
-FAKE_IDENT = bytes([0x5A, 0x80]) + b"SIM0000000" + b"SIMULATED DDE"
+FAKE_IDENT = bytes([0x5A, 0x80]) + b"SIM0000" + b"53" + b"01" + b"16" + b"SIMULATED DDE"
 
 # Same two faults (code + cause bits) the car reported on 2026-12-20.
 FAULTS = bytes.fromhex("350580 040420")
@@ -91,6 +91,7 @@ class SimDde:
         self.pending_once = pending_once
         self.cylinder_test = False
         self.faults = FAULTS
+        self.ident = FAKE_IDENT
 
     def handle(self, raw: bytes, baud: int, parity: str, byte_gap: float = 0.0) -> bytes:
         if self.star and byte_gap < STAR_BYTE_GAP:
@@ -111,7 +112,7 @@ class SimDde:
         if sid == 0x81:
             replies.append(bytes([0xC1, 0xEF, 0x8F]))
         elif sid == 0x1A:
-            replies.append(FAKE_IDENT)
+            replies.append(self.ident)
         elif sid == 0x18:
             replies.append(bytes([0x58, len(self.faults) // 3]) + self.faults)
         elif frame.data == b"\x14\x00\x00":  # the glow fault is real, so it comes straight back

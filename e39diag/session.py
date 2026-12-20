@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import platform
 import queue
 import threading
 import time
@@ -21,7 +22,8 @@ from . import modules
 from .dde import MAX_PER_REQUEST, Dde, Fault
 from .defs import Definitions
 from .ds2 import Ds2Error
-from .kwp import KwpError
+from .kwp import KwpError, KwpTimeout
+from .log import CommLog
 from .transport import Transport, TransportError
 
 # Read on every cycle: exactly one request. Everything else takes turns.
@@ -71,9 +73,11 @@ class Recorder:
 
 class Session:
     def __init__(self, defs: Definitions, open_transport: Callable[[], Transport],
-                 recordings: Path, simulated: bool = False):
+                 recordings: Path, simulated: bool = False, log: CommLog | None = None):
         self.defs = defs
         self.simulated = simulated
+        self.log = log or CommLog()
+        self.supported = True
         self.recordings = recordings
         self.scans = recordings.parent / "scans" if not simulated else recordings / "scans"
         self.cleared = recordings.parent / "cleared" if not simulated else recordings / "cleared"
@@ -187,7 +191,8 @@ class Session:
             raise ValueError("this unit cannot be cleared")
 
         def run(dde: Dde) -> dict:
-            if not self.simulated and dde.read(["dzmNmit"]).get("dzmNmit") != 0:
+            rpm = dde.read(["dzmNmit"]).get("dzmNmit")  # also refuses an engine that is not supported
+            if rpm != 0 and not self.simulated:
                 raise TransportError("the engine is running")
             try:
                 backup = self._read_units(dde, "backup", wanted)
@@ -198,7 +203,7 @@ class Session:
                         continue
                     addr = int(m["addr"], 16)
                     self._progress("clear")(len(done), modules.Module(addr, **m["name"]))
-                    error = (modules.clear_module(dde.t, addr) if m["state"] == "ok"
+                    error = (modules.clear_module(dde.t, addr, m["variant"]) if m["state"] == "ok"
                              else "could not be read, so it was not cleared")
                     done.append({"addr": m["addr"], "name": m["name"], "before": len(m["faults"]), "error": error})
                     self._save(self.cleared, backup | {"cleared": done}, path)
@@ -224,11 +229,17 @@ class Session:
             rec = self._recorder
             return {
                 "state": self.state, "error": self.error, "hardware": self.hardware,
-                "scan": self.scanning, "simulated": self.simulated, "rate": round(self.rate, 1),
+                "scan": self.scanning, "simulated": self.simulated, "supported": self.supported, "rate": round(self.rate, 1),
                 "selected": list(self._selected), "unsupported": list(self.unsupported),
                 "cylinder_test": self.cylinder_test, "missed": self.missed,
                 "recording": {"file": rec.path.name, "rows": rec.rows} if rec else None,
             }
+
+    def comm_log(self) -> str:
+        """What was said to the car, for finding out why something does not work."""
+        head = [f"e39diag, {datetime.now():%Y-%m-%d %H:%M:%S}", platform.platform(),
+                f"Python {platform.python_version()}", json.dumps(self.status(), ensure_ascii=False)]
+        return "\n".join([*head, "", self.log.recent(), ""])
 
     def start_recording(self, lang: str = "en") -> None:
         with self._lock:
@@ -269,14 +280,21 @@ class Session:
                 t = self._open()
                 dde = Dde(t, self.defs)
                 self.hardware = dde.connect()
+                self.supported = dde.supported
                 self._set_state("connected")
                 try:
                     self._poll(dde)
                 finally:
                     if dde.cylinder_test:
                         dde.set_cylinder_test(False)
-            except ERRORS as e:
+            except KwpTimeout as e:
+                # without an echo the cable does not even reach the wire in the car
+                self._set_state("connecting", str(e) if t.echo_seen else "no echo from the car")
+            except (KwpError, Ds2Error, TransportError) as e:
                 self._set_state("connecting", str(e))
+            except OSError as e:
+                self.log.note(f"cable error: {e}")
+                self._set_state("connecting", "the cable was disconnected")
             except Exception as e:  # a bug must show up in the app, not kill the thread silently
                 self._set_state("connecting", f"{type(e).__name__}: {e}")
             finally:
@@ -315,6 +333,10 @@ class Session:
         last = time.monotonic()
         while not self._stop.is_set():
             self._run_jobs(dde)
+            if not dde.supported:  # no live values, but the other units can still be read
+                self._stop.wait(0.5)
+                dde.connect()
+                continue
             with self._lock:
                 names = list(self._selected)
                 if self._recorder:  # columns of a running recording keep being read

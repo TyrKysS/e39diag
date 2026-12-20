@@ -20,6 +20,17 @@ class TransportError(Exception):
     pass
 
 
+def explain_open_error(e: Exception) -> str:
+    """Why a serial port could not be opened, in words the app can translate."""
+    text = str(e).lower()
+    # Windows: pyserial quotes a PermissionError whose text is in the language of the system
+    if "busy" in text or "permissionerror(" in text or "exclusively lock" in text:
+        return "the cable is used by another program"
+    if "permission denied" in text:  # Linux: the user is not in the dialout group
+        return "no permission to use the cable"
+    return f"the cable could not be opened: {e}"
+
+
 class Transport(Protocol):
     echo_seen: bool | None
 
@@ -48,14 +59,18 @@ class SerialTransport:
 
         self._serial_mod = serial
         self.log = log or CommLog()
-        self.ser = serial.Serial(
-            port=port,
-            baudrate=9600,
-            bytesize=serial.EIGHTBITS,
-            parity=serial.PARITY_EVEN,
-            stopbits=serial.STOPBITS_ONE,
-            timeout=0.5,
-        )
+        try:
+            self.ser = serial.Serial(
+                port=port,
+                baudrate=9600,
+                bytesize=serial.EIGHTBITS,
+                parity=serial.PARITY_EVEN,
+                stopbits=serial.STOPBITS_ONE,
+                timeout=0.5,
+            )
+        except (OSError, ValueError) as e:  # SerialException is an OSError
+            self.log.note(f"cannot open {port}: {e}")
+            raise TransportError(explain_open_error(e)) from e
         self.baud = 9600
         self._pending = b""
         self.echo_seen: bool | None = None

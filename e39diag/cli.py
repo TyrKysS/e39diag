@@ -91,7 +91,7 @@ def _make_session(args: argparse.Namespace):
     from .session import Session
 
     defs = defs_mod.load()
-    log = None
+    log = CommLog()
     if args.log:
         LOG_DIR.mkdir(exist_ok=True)
         log = CommLog(LOG_DIR / f"comm-{datetime.now():%Y%m%d-%H%M%S}.log")
@@ -108,7 +108,7 @@ def _make_session(args: argparse.Namespace):
 
     # invented data must never end up next to recordings of the real car
     folder = RECORDINGS / "simulator" if args.sim else RECORDINGS
-    return Session(defs, open_transport, folder, simulated=args.sim)
+    return Session(defs, open_transport, folder, simulated=args.sim, log=log)
 
 
 def _wait_connected(session, seconds: float = 8) -> bool:

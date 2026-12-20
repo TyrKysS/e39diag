@@ -218,14 +218,16 @@ def test_clear_sends_exactly_what_bmw_sends():
 
     t = Wire(modules=True)
     for addr in (0x12, 0x56, 0x80, 0xD0):
-        assert modules.clear_module(t, addr) == ""
+        assert modules.clear_module(t, addr, modules.CLEAR_VARIANTS[addr]) == ""
     assert t.sent == ["b8 12 f1 03 14 00 00 4c", "56 04 05 57", "80 04 05 81",
                       "d0 05 05 01 d1", "d0 05 05 02 d2", "d0 05 05 03 d3", "d0 05 05 04 d4"]
     with pytest.raises(Blocked):
-        modules.clear_module(t, 0xA4)
+        modules.clear_module(t, 0xA4, "MRS4")
+    assert "version" in modules.clear_module(t, 0x80, "KOMBI46R")
     assert len(t.sent) == 7
+    assert modules.CLEAR_VARIANTS.keys() == modules.CLEAR.keys()
 
 
 def test_a_unit_that_refuses_to_clear_is_reported(monkeypatch):
     monkeypatch.setattr(modules, "CLEAR_TIMEOUT", 0.01)
-    assert "no reply" in modules.clear_module(SimTransport(modules=True), 0x57)
+    assert "no reply" in modules.clear_module(SimTransport(modules=True), 0x57, "LWS5_1B")

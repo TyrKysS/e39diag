@@ -132,12 +132,12 @@ async function readFaults(kind) {
 }
 
 const clearable = () => report && !report.engineOnly
-  ? report.modules.filter(m => m.state === "ok" && m.faults.length && defs.clearable.includes(m.addr)) : [];
+  ? report.modules.filter(m => m.state === "ok" && m.faults.length && defs.clearable[m.addr] === m.variant) : [];
 // nothing ticked means every unit that can be cleared
 const toClear = () => picked.size ? clearable().filter(m => picked.has(m.addr)) : clearable();
 
 function drawClear() {
-  $("clear-row").hidden = !!busy || !clearable().length;
+  $("clear-row").hidden = !!busy || status?.supported === false || !clearable().length;
   $("clear").textContent = picked.size ? T.clearPicked(picked.size) : T.clearAll;
   $("clear").disabled = status?.state !== "connected";
 }
@@ -178,8 +178,8 @@ function clearedItem(c) {
 
 function unitTitle(m) {
   if (report.engineOnly) return "";
-  if (!defs.clearable.includes(m.addr)) {
-    return el("h3", { textContent: m.name[lang] }, el("small", { textContent: m.addr === "A4" ? T.noClearAirbag : T.noClear }));
+  if (defs.clearable[m.addr] !== m.variant) {
+    return el("h3", { textContent: m.name[lang] }, el("small", { textContent: m.addr === "A4" ? T.noClearAirbag : defs.clearable[m.addr] ? T.noClearVersion : T.noClear }));
   }
   const box = el("input", { type: "checkbox", checked: picked.has(m.addr) });
   box.onchange = () => { picked[box.checked ? "add" : "delete"](m.addr); drawClear(); };
@@ -208,7 +208,8 @@ function drawFaults() {
   const bad = modules.filter(m => m.faults?.length), failed = modules.filter(m => m.state === "failed");
   const count = bad.reduce((n, m) => n + m.faults.length, 0), step = busy === "scan" || busy === "clear" ? status?.scan : null;
   drawClear();
-  $("scan").disabled = $("fault-load").disabled = !!busy;
+  $("scan").disabled = !!busy;
+  $("fault-load").disabled = !!busy || status?.supported === false;
   $("fault-title").textContent = busy === "clear" ? T.clearing : busy ? T.reading : reportError ? (report ? T.clearProblem : T.faultFail) : !report ? T.faultsIdle
     : count ? T.faultCount(count) : T.noFaults;
   const when = report && new Date(report.time);
@@ -338,19 +339,20 @@ function openTab(name) {
 }
 
 function drawStatus(down = false) {
-  const on = !down && status?.state === "connected";
+  const on = !down && status?.state === "connected", live = on && status.supported;
   const error = status?.error ? ` (${T.errors[status.error] ?? status.error})` : "";
   $("link").classList.toggle("on", on);
   $("link").lastElementChild.textContent = down ? T.appDown
-    : on ? `${T.connected}, ${format(status.rate)} ${T.perSec}` : T.connecting + error;
+    : on ? T.connected + (live ? `, ${format(status.rate)} ${T.perSec}` : "") : T.connecting + error;
   $("sim").hidden = !status?.simulated;
-  $("help").hidden = on || !status;
+  $("help").hidden = live || !status;
+  $("help").textContent = on ? T.unsupported : T.helpFor[status?.error] ?? T.help;
   $("cyl-test").textContent = status?.cylinder_test ? T.cylStop : T.cylStart;
-  $("cyl-test").disabled = !on;
+  $("cyl-test").disabled = $("fault-load").disabled = !live;
   const r = status?.recording;
   $("rec").classList.toggle("on", !!r);
   $("rec").textContent = r ? `${T.stop} (${r.rows})` : T.rec;
-  $("rec").disabled = down || (!r && !on);
+  $("rec").disabled = down || (!r && !live);
 }
 
 function setLanguage() {

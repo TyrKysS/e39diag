@@ -56,6 +56,9 @@ zařízení USB.
 - Každý dotaz při čtení ostatních jednotek se kontroluje proti seznamu povolených čtecích služeb.
 - Mazání používá pevný seznam příkazů, ověřený proti EDIABAS v simulačním režimu.
 - Před mazáním se jednotky načtou a jejich stav uloží. Jednotka, kterou nelze načíst, se nemaže.
+- Verze jednotky motoru se určuje z odpovědi na `1A 80`. Podporován je hardware 53 s diagnostickým indexem 03 až 05 a 10 až 16,
+  který EDIABAS přiřazuje variantě `DDE40KW0`. Pro jiné jednotky jsou živá data i mazání zablokovány.
+- Mazání je povoleno pouze pro verze jednotek, u kterých byl příkaz ověřen.
 - Mazání při běžícím motoru aplikace odmítne. Chyby airbagu se nemažou a přihlášení k airbagu se neodesílá.
 
 ## Dokončené iterace
@@ -69,6 +72,7 @@ zařízení USB.
 | 4 | Webové rozhraní, korekce po válcích | na voze |
 | 5 | Čtení chyb celého vozu | na voze, 10 jednotek |
 | 6 | Mazání chyb ve zvolených jednotkách | simulátor, shoda příkazů s EDIABAS |
+| 8 | Kontrola verzí jednotek, příčiny ztráty spojení, záznam komunikace | automatické testy, pravidlo pro motor shodné s EDIABAS |
 
 ## Plánované iterace
 
@@ -80,15 +84,6 @@ zařízení USB.
 - Záznam dat za jízdy.
 
 **Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze ve Windows a macOS, odchylky od INPA jsou zdokumentovány.
-
-### Iterace 8: Bezpečnost a spolehlivost
-
-- Kontrola verze jednotky před mazáním, povoleny budou pouze ověřené verze.
-- Kontrola typu řídicí jednotky motoru před čtením živých dat.
-- Srozumitelná hlášení při ztrátě spojení, vypnutém zapalování a obsazeném portu.
-- Uložení průběhu komunikace pro diagnostiku problémů přímo z rozhraní.
-
-**Kritérium dokončení:** nepodporovaný vůz aplikace rozpozná a nepovolí na něm mazání ani chybné zobrazení živých dat.
 
 ### Iterace 9: Nezávislost na souborech BMW
 
@@ -128,6 +123,6 @@ zařízení USB.
 | Riziko | Opatření |
 |---|---|
 | Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 7, nastavitelné pauzy |
-| Jiné verze jednotek v ostatních vozech | kontrola verzí v iteraci 8 |
+| Jiné verze jednotek v ostatních vozech | kontrola verzí před čtením živých dat a mazáním |
 | Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 9 |
 | Nestabilita při vyšší přenosové rychlosti | zachování režimu 9600 Bd jako výchozího |
