@@ -14,6 +14,7 @@ import threading
 import time
 from collections import deque
 from concurrent.futures import Future
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -81,6 +82,7 @@ class Session:
         self.recordings = recordings
         self.scans = recordings.parent / "scans" if not simulated else recordings / "scans"
         self.cleared = recordings.parent / "cleared" if not simulated else recordings / "cleared"
+        self.comm = recordings.parent / "comm" if not simulated else recordings / "comm"
         self.scanning: dict | None = None
         self._open = open_transport
         self._lock = threading.Condition()
@@ -128,7 +130,10 @@ class Session:
             future.cancel()
 
     def faults(self) -> list[Fault]:
-        return self.call(lambda dde: dde.read_faults())
+        def run(dde: Dde) -> list[Fault]:
+            with self._saved_log("engine"):
+                return dde.read_faults()
+        return self.call(run)
 
     def set_cylinder_test(self, on: bool) -> None:
         def run(dde: Dde) -> None:
@@ -139,6 +144,23 @@ class Session:
                     self._latest.pop(n, None)
                 self._lock.notify_all()
         self.call(run)
+
+    @contextmanager
+    def _saved_log(self, what: str):
+        """Keep what was said to the car meanwhile in logs/comm/, above all when it fails."""
+        start, name, outcome = self.log.mark(), f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{what}.log", "ok"
+        try:
+            yield
+        except Exception as e:
+            outcome = f"{type(e).__name__}: {e}"
+            raise
+        finally:
+            try:
+                self.comm.mkdir(parents=True, exist_ok=True)
+                (self.comm / name).write_text("\n".join([*self._log_head(), f"{what}: {outcome}", "",
+                                                         self.log.recent(start), ""]), encoding="utf-8")
+            except OSError as e:  # a full disk must not spoil the reading itself
+                self.log.note(f"the communication log was not saved: {e}")
 
     def _progress(self, phase: str):
         def progress(done: int, module: modules.Module) -> None:
@@ -169,10 +191,11 @@ class Session:
     def scan(self) -> dict:
         """Read the faults of every control unit. Live values pause meanwhile."""
         def run(dde: Dde) -> dict:
-            try:
-                return self._read_units(dde)
-            finally:
-                dde.connect()
+            with self._saved_log("scan"):
+                try:
+                    return self._read_units(dde)
+                finally:
+                    dde.connect()
 
         result = self.call(run, timeout=240)
         self._save(self.scans, result)
@@ -190,7 +213,7 @@ class Session:
         if wanted - modules.CLEAR.keys():
             raise ValueError("this unit cannot be cleared")
 
-        def run(dde: Dde) -> dict:
+        def clear(dde: Dde) -> dict:
             rpm = dde.read(["dzmNmit"]).get("dzmNmit")  # also refuses an engine that is not supported
             if rpm != 0 and not self.simulated:
                 raise TransportError("the engine is running")
@@ -225,6 +248,10 @@ class Session:
                 self.scanning = None
                 dde.connect()
 
+        def run(dde: Dde) -> dict:
+            with self._saved_log("clear"):
+                return clear(dde)
+
         result = self.call(run, timeout=400)
         self._save(self.scans, result)
         return result
@@ -232,6 +259,16 @@ class Session:
     def last_scan(self) -> dict | None:
         files = sorted(self.scans.glob("*.json"))
         return json.loads(files[-1].read_text(encoding="utf-8")) if files else None
+
+    def saved_scans(self) -> dict[str, dict]:
+        """Every saved scan by file name, the newest first."""
+        scans = {}
+        for f in sorted(self.scans.glob("*.json"), reverse=True):
+            try:
+                scans[f.stem] = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue  # one damaged file must not hide the others
+        return scans
 
     def status(self) -> dict:
         with self._lock:
@@ -244,11 +281,13 @@ class Session:
                 "recording": {"file": rec.path.name, "rows": rec.rows} if rec else None,
             }
 
+    def _log_head(self) -> list[str]:
+        return [f"e39diag, {datetime.now():%Y-%m-%d %H:%M:%S}", platform.platform(),
+                f"Python {platform.python_version()}", json.dumps(self.status(), ensure_ascii=False)]
+
     def comm_log(self) -> str:
         """What was said to the car, for finding out why something does not work."""
-        head = [f"e39diag, {datetime.now():%Y-%m-%d %H:%M:%S}", platform.platform(),
-                f"Python {platform.python_version()}", json.dumps(self.status(), ensure_ascii=False)]
-        return "\n".join([*head, "", self.log.recent(), ""])
+        return "\n".join([*self._log_head(), "", self.log.recent(), ""])
 
     def start_recording(self, lang: str = "en") -> None:
         with self._lock:

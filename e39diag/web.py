@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .compare import compare
 from .modules import CLEAR_VARIANTS
 from .sgbd import SgbdError
 from .session import CYLINDERS, DEFAULT_CHANNELS, ERRORS, Session
@@ -63,6 +64,7 @@ def create_app(session: Session) -> FastAPI:
                              for m in session.defs.measurements.values()],
             "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
             "cylinders": CYLINDERS,
+            "recordings": str(session.recordings.resolve()),
             "clearable": {f"{a:02X}": v for a, v in CLEAR_VARIANTS.items()},
         }
 
@@ -125,6 +127,19 @@ def create_app(session: Session) -> FastAPI:
     @app.get("/api/scan")
     def last_scan():
         return session.last_scan()
+
+    @app.get("/api/scans")
+    def scans():
+        return [{"name": name, "time": s["time"], "cleared": bool(s.get("cleared")),
+                 "faults": sum(len(m["faults"]) for m in s["modules"])} for name, s in session.saved_scans().items()]
+
+    @app.get("/api/scans/compare")
+    def compare_scans(a: str, b: str):
+        """The order does not matter, the older one is always taken as the first."""
+        saved = session.saved_scans()
+        if a not in saved or b not in saved:
+            raise HTTPException(404, "no such scan")
+        return compare(*(saved[name] for name in sorted((a, b))))
 
     @app.post("/api/recording", dependencies=[Depends(from_app)])
     def start_recording(body: RecordingStart):

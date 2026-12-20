@@ -19,12 +19,14 @@ class CommLog:
         self._echo_to = echo_to
         self._t0 = time.perf_counter()
         self._recent: deque[str] = deque(maxlen=KEEP)
+        self._count = 0
         self._lock = threading.Lock()
 
     def _write(self, kind: str, text: str) -> None:
         line = f"{(time.perf_counter() - self._t0) * 1000:9.1f} ms  {kind}  {text}"
         with self._lock:
             self._recent.append(line)
+            self._count += 1
         if self._file:
             self._file.write(line + "\n")
             self._file.flush()
@@ -40,10 +42,16 @@ class CommLog:
     def note(self, text: str) -> None:
         self._write("--", text)
 
-    def recent(self) -> str:
+    def mark(self) -> int:
+        """A position for recent(since=...)."""
+        with self._lock:
+            return self._count
+
+    def recent(self, since: int = 0) -> str:
         """The last lines, also when nothing is written to a file."""
         with self._lock:
-            return "\n".join(self._recent)
+            skip = max(0, since - (self._count - len(self._recent)))
+            return "\n".join(list(self._recent)[skip:])
 
     def close(self) -> None:
         if self._file:

@@ -19,7 +19,7 @@ h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1 { font-size: 20px; font-weight: 700; }
 h2 { font-size: 26px; line-height: 1.15; font-weight: 650; }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 0 16px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); cursor: pointer; }
 button:hover { border-color: var(--ink); }
 button:disabled { opacity: .5; cursor: default; }
@@ -78,26 +78,31 @@ svg .cursor { stroke: var(--soft); }
 
 #scan-meter { margin: 14px 0 0; max-width: 640px; }
 #scan-meter i { transition: transform .3s; }
-#fault-list { display: grid; gap: 24px; margin-top: 20px; }
-#fault-list section ul { display: grid; gap: 10px; }
-#fault-list h3 { margin: 0 0 8px; font-size: 18px; }
-#fault-list li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 16px; padding: 16px; border-radius: 10px; background: var(--surface); }
-#fault-list .code { font-size: 26px; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
-#fault-list h4 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; }
-#fault-list .now, #fault-list .past { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 14px; font-weight: 600; vertical-align: 2px; white-space: nowrap; }
-#fault-list .now { background: var(--bad); color: #fff; }
-#fault-list .past { border: 1px solid var(--axis); color: var(--soft); }
-#fault-list .detail { color: var(--soft); }
-#fault-list .plain li { display: block; }
-#fault-list .units h3 { margin-bottom: 2px; }
-#fault-list .units p { color: var(--soft); }
+.faults { display: grid; gap: 24px; margin-top: 20px; }
+.faults section ul { display: grid; gap: 10px; }
+.faults h3 { margin: 0 0 8px; font-size: 18px; }
+.faults li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 16px; padding: 16px; border-radius: 10px; background: var(--surface); }
+.faults .code { font-size: 26px; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
+.faults h4 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; }
+.faults .now, .faults .past, .faults .gone { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 14px; font-weight: 600; vertical-align: 2px; white-space: nowrap; }
+.faults .now { background: var(--bad); color: #fff; }
+.faults .gone { background: var(--good); color: #0b0b0b; }
+.faults .past { border: 1px solid var(--axis); color: var(--soft); }
+.faults .detail { color: var(--soft); }
+.faults .plain li { display: block; }
+.faults .units h3 { margin-bottom: 2px; }
+.faults .units p { color: var(--soft); }
 a { color: var(--actual); }
 #clear-row { margin-top: 20px; }
+#compare { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--grid); }
+#compare .row { margin-top: 14px; }
+#compare label { display: grid; gap: 4px; flex: 0 1 340px; color: var(--soft); font-size: 14px; }
+select { min-height: 44px; padding: 0 12px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 16px; }
 #clear-row .hint { flex: 1 1 300px; margin: 0; }
-#fault-list h3 label { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
-#fault-list h3 input { width: 20px; height: 20px; margin: 0; accent-color: var(--actual); }
-#fault-list h3 small { display: inline; margin-left: 8px; font-weight: 400; }
-#fault-list .plain .ok { color: var(--soft); }
+.faults h3 label { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.faults h3 input { width: 20px; height: 20px; margin: 0; accent-color: var(--actual); }
+.faults h3 small { display: inline; margin-left: 8px; font-weight: 400; }
+.faults .plain .ok { color: var(--soft); }
 dialog { max-width: min(520px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--axis); border-radius: 12px; background: var(--surface); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog h2 { margin: 0 0 12px; }
@@ -105,7 +110,7 @@ dialog ul { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
 dialog form { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
 button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 button.main { background: var(--ink); border-color: var(--ink); color: var(--page); }
-#fault-list small { display: block; margin-top: 6px; color: var(--soft); font-size: 14px; }
+.faults small { display: block; margin-top: 6px; color: var(--soft); font-size: 14px; }
 
 #search { min-height: 44px; flex: 1 1 200px; padding: 0 14px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); }
 #value-list { margin-top: 16px; columns: 2 420px; column-gap: 32px; }
@@ -127,5 +132,5 @@ button.main { background: var(--ink); border-color: var(--ink); color: var(--pag
 @media (max-width: 860px) {
   #engine, .split { grid-template-columns: minmax(0, 1fr); }
   #cyl .bar { height: 190px; }
-  #fault-list li { grid-template-columns: minmax(0, 1fr); }
+  .faults li { grid-template-columns: minmax(0, 1fr); }
 }

@@ -129,6 +129,7 @@ async function readFaults(kind) {
   }
   busy = "";
   drawFaults();
+  loadScans();
 }
 
 const clearable = () => report && !report.engineOnly
@@ -167,6 +168,7 @@ async function clearFaults(units) {
   }
   busy = "";
   drawFaults();
+  loadScans();
 }
 
 function clearedItem(c) {
@@ -230,6 +232,51 @@ function drawFaults() {
     ...(report && !report.engineOnly ? [
       ...line(T.cleanUnits, modules.filter(m => m.state === "ok" && !m.faults.length)),
       ...line(T.silentUnits, modules.filter(m => m.state === "silent"))] : []));
+}
+
+// ---- Comparison of two scans
+
+let compared = null;
+
+async function loadScans() {
+  const list = await (await api("GET", "scans")).json().catch(() => []);
+  $("compare").hidden = list.length < 2;
+  if (list.length < 2) return;
+  // a new reading is compared with the one before it
+  const newest = $("cmp-new").dataset.newest === list[0].name;
+  const keep = [$("cmp-old").value, $("cmp-new").value];
+  [$("cmp-old"), $("cmp-new")].forEach((select, i) => {
+    select.replaceChildren(...list.map(s => el("option", {
+      value: s.name,
+      textContent: `${new Date(s.time).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "medium" })}, ${T.faultCount(s.faults)}${s.cleared ? `, ${T.cmpCleared}` : ""}`,
+    })));
+    select.value = newest && list.some(s => s.name === keep[i]) ? keep[i] : list[1 - i].name;
+  });
+  $("cmp-new").dataset.newest = list[0].name;
+  await loadCompare();
+}
+
+async function loadCompare() {
+  const a = $("cmp-old").value, b = $("cmp-new").value;
+  compared = a === b ? null : await (await api("GET", `scans/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`)).json();
+  drawCompare();
+}
+
+function drawCompare() {
+  const units = compared?.units ?? [], total = kind => units.reduce((n, u) => n + u[kind].length, 0);
+  const sum = ["new", "gone", "stayed"].map(total), unread = units.filter(u => !u.readable);
+  $("cmp-note").textContent = !compared ? T.cmpSame : sum.some(Boolean) || unread.length ? T.cmpSum(...sum) : T.cmpNothing;
+  const item = (f, className, tag, detail) => el("li", {}, el("span", { className: "code", textContent: f.code }), el("div", {},
+    el("h4", { textContent: f.label[lang] }, " ", el("span", { className, textContent: tag })),
+    ...(detail ? [el("p", { className: "detail", textContent: detail })] : [])));
+  const seen = f => f.count > 1 ? T.seen(f.count) : "";
+  $("cmp-list").replaceChildren(
+    ...units.filter(u => u.new.length + u.gone.length + u.stayed.length).map(u => el("section", {}, el("h3", { textContent: u.name[lang] }), el("ul", {},
+      ...u.new.map(f => item(f, "now", T.cmpFresh, seen(f))),
+      ...u.gone.map(f => item(f, "gone", T.cmpGone, seen(f))),
+      ...u.stayed.map(f => item(f, "past", T.cmpStayed, f.before || f.count ? T.cmpCount(f.before, f.count) : ""))))),
+    ...(unread.length ? [el("div", { className: "units" }, el("h3", { textContent: T.cmpUnread }),
+      el("p", { textContent: unread.map(u => u.name[lang]).join(", ") }))] : []));
 }
 
 // ---- All values
@@ -336,6 +383,7 @@ function openTab(name) {
   }
   DRAW[name]?.();
   if (name === "recordings") loadRecordings();
+  if (name === "faults") loadScans();
 }
 
 function drawStatus(down = false) {
@@ -365,6 +413,7 @@ function setLanguage() {
     b.dataset.tab = key;
     return b;
   }));
+  $("rec-folder").textContent = T.recFolder(defs.recordings);
   buildEngine();
   buildValues();
   drawFaults();
@@ -397,6 +446,7 @@ $("cyl-test").onclick = async () => {
 };
 $("scan").onclick = () => readFaults("scan");
 $("clear").onclick = askClear;
+$("cmp-old").onchange = $("cmp-new").onchange = loadCompare;
 $("fault-load").onclick = () => readFaults("faults");
 $("search").oninput = buildValues;
 $("defaults").onclick = () => { setSelected([...defs.defaults]); buildValues(); };

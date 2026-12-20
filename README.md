@@ -22,6 +22,7 @@ rok výroby 2002, 142 kW, manuální převodovka.
 - **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
   Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
 - **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
+- **Porovnání dvou čtení** celého vozu: nové, zmizelé a trvající závady.
 - **Záznam dat** do formátu CSV a jejich prohlížení v aplikaci.
 - **Simulátor vozu** pro vývoj a testování.
 
@@ -91,6 +92,22 @@ tlačítkem nebo zavřením aplikace.
 Mazání je dostupné po načtení celého vozu. Zahrnuje označené jednotky, bez označení všechny podporované jednotky s uloženou
 chybou. Podmínkou je zapnuté zapalování a vypnutý motor. Původní stav se ukládá do `logs/cleared/`.
 
+### Porovnání čtení
+
+Na kartě *Chyby* lze porovnat dvě uložená čtení celého vozu, například před jízdou a po ní. Jednotky, které se v některém
+z nich nepodařilo přečíst, se uvádějí zvlášť.
+
+### Uložené soubory
+
+| Složka | Obsah |
+|---|---|
+| `logs/recordings/` | živá data ve formátu CSV, ukládají se po stisku tlačítka *Nahrávat* |
+| `logs/scans/` | čtení celého vozu |
+| `logs/cleared/` | stav jednotek před mazáním chyb a výsledek mazání |
+| `logs/comm/` | průběh komunikace při čtení a mazání chyb |
+
+Data ze simulátoru se ukládají odděleně do `logs/recordings/simulator/`.
+
 ### Řešení potíží
 
 Při neúspěšném spojení rozhraní zobrazí pravděpodobnou příčinu: odpojený kabel, obsazený port, chybějící oprávnění, chybějící
@@ -144,7 +161,7 @@ Testy na voze proběhly v systému Windows 11.
 | 9 | test komponent: přístroje, kontrolky, světla, zadní dveře, ostřikovače |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 12 | porovnání výpisů chyb a záznamů, protokol z diagnostiky, živá data dalších jednotek |
+| 12 | porovnání záznamů, protokol z diagnostiky, živá data dalších jednotek |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
 
@@ -165,6 +182,7 @@ uv run pytest
 | `best2.py` | interpret programů ze souborů SGBD |
 | `dde.py`, `modules.py` | řídicí jednotka motoru, ostatní řídicí jednotky |
 | `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
+| `compare.py` | porovnání dvou čtení vozu |
 | `sim.py` | simulátor vozu |
 
 Referencí pro chování instrukcí SGBD byl projekt [EdiabasLib](https://github.com/uholeschak/ediabaslib).

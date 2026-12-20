@@ -83,12 +83,11 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Automatické ukládání průběhu komunikace (iterace 7), porovnání dvou výpisů chyb (iterace 12) | není potřeba |
-| 2 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
-| 3 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 4 | Test komponent (iterace 9) | příprava bez vozu, ověření na voze |
-| 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
-| 6 | Zveřejnění (iterace 13) | není potřeba |
+| 1 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
+| 2 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 3 | Test komponent (iterace 9) | příprava bez vozu, ověření na voze |
+| 4 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
+| 5 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 ### Iterace 7: Ověření na voze ve Windows
@@ -96,10 +95,10 @@ zařízení USB.
 Hotovo:
 
 - Mazání chyb po jednotlivých jednotkách s kontrolním čtením, 20. 12. 2026, 7 jednotek.
+- Automatické ukládání průběhu komunikace do `logs/comm/` při čtení a mazání chyb, ověřeno v simulátoru.
 
 Zbývá:
 
-- Automatické ukládání průběhu komunikace do souboru při čtení a mazání chyb.
 - Příčina poškozených dotazů: při čtení celého vozu bývá chybný první bajt dotazu nebo chybí odpověď. Opakování dotazu
   závadu překrývá, příčina není známa.
 - Načtení celého vozu před jízdou a po ní, záznam dat za jízdy.
@@ -150,7 +149,12 @@ Bezpečnostní pravidla:
 
 ### Iterace 12: Rozšíření diagnostiky
 
-- Porovnání dvou výpisů chyb: nové, zmizelé a trvající závady, změna četnosti.
+Hotovo:
+
+- Porovnání dvou výpisů chyb: nové, zmizelé a trvající závady, změna četnosti. Ověřeno na výpisech z vozu.
+
+Zbývá:
+
 - Porovnání dvou záznamů.
 - Export výsledků diagnostiky do přehledného protokolu.
 - Živá data dalších jednotek, nejprve klimatizace.
