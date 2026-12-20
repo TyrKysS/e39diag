@@ -77,14 +77,37 @@ zařízení USB.
 
 ## Plánované iterace
 
-### Iterace 7: Ověření na voze a v macOS
+### Doporučené pořadí
 
-- Mazání chyb po jednotlivých jednotkách s kontrolním čtením: ověřeno ve Windows 20. 12. 2026, zbývá macOS.
-- Komunikace s vozem a spouštěcí soubor v systému macOS na procesoru Apple Silicon.
+Čísla iterací zůstávají stálá, pořadí prací určuje tato tabulka.
+
+| Pořadí | Práce | Vůz |
+|---|---|---|
+| 1 | Automatické ukládání průběhu komunikace (iterace 7), porovnání dvou výpisů chyb (iterace 12) | není potřeba |
+| 2 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
+| 3 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 4 | Test komponent (iterace 9) | příprava bez vozu, ověření na voze |
+| 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
+| 6 | Zveřejnění (iterace 13) | není potřeba |
+| bez termínu | macOS a Linux (iterace 14) | ano, stojící |
+
+### Iterace 7: Ověření na voze ve Windows
+
+Hotovo:
+
+- Mazání chyb po jednotlivých jednotkách s kontrolním čtením, 20. 12. 2026, 7 jednotek.
+
+Zbývá:
+
+- Automatické ukládání průběhu komunikace do souboru při čtení a mazání chyb.
+- Příčina poškozených dotazů: při čtení celého vozu bývá chybný první bajt dotazu nebo chybí odpověď. Opakování dotazu
+  závadu překrývá, příčina není známa.
+- Načtení celého vozu před jízdou a po ní, záznam dat za jízdy.
+- Korekce po válcích se zahřátým motorem.
 - Srovnání živých dat s INPA při volnoběhu a zvýšených otáčkách.
-- Záznam dat za jízdy.
 
-**Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze ve Windows a macOS, odchylky od INPA jsou zdokumentovány.
+**Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze ve Windows včetně záznamu za jízdy, odchylky od INPA jsou
+zdokumentovány.
 
 ### Iterace 9: Test komponent
 
@@ -117,7 +140,9 @@ Bezpečnostní pravidla:
 
 ### Iterace 11: Rychlost živých dat
 
-- Měření doby odezvy a zkrácení pauz mezi bajty a dotazy.
+- Zkrácení pauzy mezi bajty dotazu. Podle záznamu z 20. 12. 2026 trvá odeslání dotazu na 7 veličin asi 115 ms, zatímco samotný
+  přenos 21 bajtů při 9600 Bd zabere asi 24 ms. Nejkratší spolehlivá pauza se určí měřením na voze.
+- Zkrácení pauzy mezi dotazy.
 - Ověření režimů 10 400 Bd a 115 200 Bd.
 - Volitelná skupina veličin s vyšší prioritou čtení.
 
@@ -125,9 +150,10 @@ Bezpečnostní pravidla:
 
 ### Iterace 12: Rozšíření diagnostiky
 
-- Živá data dalších jednotek, nejprve klimatizace.
-- Porovnání dvou záznamů a dvou výpisů chyb.
+- Porovnání dvou výpisů chyb: nové, zmizelé a trvající závady, změna četnosti.
+- Porovnání dvou záznamů.
 - Export výsledků diagnostiky do přehledného protokolu.
+- Živá data dalších jednotek, nejprve klimatizace.
 
 **Kritérium dokončení:** živá data alespoň jedné další jednotky jsou ověřena na voze.
 
@@ -136,15 +162,25 @@ Bezpečnostní pravidla:
 - Volba licence s ohledem na použité reference.
 - Anglická dokumentace.
 - Automatické testy v systémech Windows, macOS a Linux.
-- Samostatná aplikace pro macOS a první označené vydání.
+- První označené vydání pro Windows.
 
 **Kritérium dokončení:** veřejný repozitář s licencí, anglickou dokumentací a instalovatelným vydáním.
+
+### Iterace 14: macOS a Linux
+
+Bez termínu, ostatní iterace na ní nezávisí.
+
+- Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
+- Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.
+- Ověření v systému Linux.
+
+**Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze v macOS.
 
 ## Rizika
 
 | Riziko | Opatření |
 |---|---|
-| Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 7, nastavitelné pauzy |
+| Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 14, nastavitelné pauzy |
 | Jiné verze jednotek v ostatních vozech | kontrola verzí před čtením živých dat a mazáním |
 | Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 10 |
 | Nechtěný pohyb nebo trvalé sepnutí komponenty při testu | pevný seznam příkazů, časové omezení, ukončení diagnostiky |

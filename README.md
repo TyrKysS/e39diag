@@ -119,8 +119,9 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Srovnání živých dat s INPA | neověřeno |
-| macOS | neověřeno |
-| Linux | neověřeno |
+| Záznam za jízdy | neověřeno |
+| macOS | neověřeno, plánováno později |
+| Linux | neověřeno, plánováno později |
 
 Testy na voze proběhly v systému Windows 11.
 
@@ -131,6 +132,7 @@ Testy na voze proběhly v systému Windows 11.
 - Mazání chyb je povoleno pouze pro ověřené verze jednotek, tedy verze z referenčního vozu.
 - Mazání chyb airbagu není podporováno.
 - Obnovovací frekvence živých dat je přibližně 3 Hz.
+- Při čtení celého vozu se některé dotazy na lince poškodí. Aplikace je opakuje, příčina zatím není známa.
 - České a anglické překlady názvů veličin a chyb nejsou součástí repozitáře. Bez nich se zobrazují původní německé texty.
 - Kódování, programování jednotek a ovládání akčních členů není podporováno.
 
@@ -138,12 +140,13 @@ Testy na voze proběhly v systému Windows 11.
 
 | Iterace | Obsah |
 |---|---|
-| 7 | ověření v macOS, srovnání s INPA |
+| 7 | záznam za jízdy, spolehlivost komunikace, srovnání s INPA |
 | 9 | test komponent: přístroje, kontrolky, světla, zadní dveře, ostřikovače |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 12 | živá data dalších jednotek, protokol z diagnostiky |
+| 12 | porovnání výpisů chyb a záznamů, protokol z diagnostiky, živá data dalších jednotek |
 | 13 | licence, anglická dokumentace, první vydání |
+| 14 | ověření v macOS a Linuxu, bez termínu |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 
