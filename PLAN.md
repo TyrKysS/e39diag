@@ -118,7 +118,7 @@ Hotovo, ověřeno v simulátoru:
 
 - Sdružený přístroj (`KOMBI39C`): vlastní test včetně kontrolek, ručičky rychloměru, otáčkoměru, palivoměru, teploměru a spotřeby, gong.
 - Klimatizace (`IHKA39_5`): displej, šest klapek, vyhřívání zadního skla.
-- Karosérie (`ZKE3`): čerpadla ostřikovačů čelního a zadního skla, světlometů a intenzivního čištění, každá na 2 sekundy.
+- Karosérie (`ZKE3`): čerpadla ostřikovačů čelního a zadního skla, světlometů a intenzivního čištění, každé na 2 sekundy.
 - Ruční označení výsledku u každé položky a uložení protokolu do `logs/tests/`.
 - Všechny příkazy se shodují s příkazy, které odesílá EDIABAS v simulačním režimu.
 
