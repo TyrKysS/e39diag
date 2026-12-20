@@ -139,10 +139,11 @@ Testy na voze proběhly v systému Windows 11.
 | Iterace | Obsah |
 |---|---|
 | 7 | ověření mazání chyb na voze, ověření v macOS, srovnání s INPA |
-| 9 | simulátor a překlady nezávislé na souborech BMW |
-| 10 | zvýšení obnovovací frekvence na 5 Hz |
-| 11 | živá data dalších jednotek, protokol z diagnostiky |
-| 12 | licence, anglická dokumentace, první vydání |
+| 9 | test komponent: přístroje, kontrolky, světla, zadní dveře, ostřikovače |
+| 10 | simulátor a překlady nezávislé na souborech BMW |
+| 11 | zvýšení obnovovací frekvence na 5 Hz |
+| 12 | živá data dalších jednotek, protokol z diagnostiky |
+| 13 | licence, anglická dokumentace, první vydání |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 

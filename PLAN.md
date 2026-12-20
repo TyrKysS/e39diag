@@ -5,7 +5,8 @@ Dokument popisuje technické řešení, dokončené etapy a plánované iterace.
 ## Cíl
 
 Diagnostický nástroj pro BMW E39 530d s motorem M57, nezávislý na programu INPA a systému Windows. Rozsah tvoří čtení živých dat,
-čtení a mazání chybových kódů. Kódování, programování jednotek a ovládání akčních členů součástí projektu nejsou.
+čtení a mazání chybových kódů a v plánované iteraci 9 také test komponent. Kódování a programování jednotek součástí projektu
+nejsou.
 
 ## Architektura
 
@@ -85,7 +86,28 @@ zařízení USB.
 
 **Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze ve Windows a macOS, odchylky od INPA jsou zdokumentovány.
 
-### Iterace 9: Nezávislost na souborech BMW
+### Iterace 9: Test komponent
+
+Navazuje na úspěšné ověření aplikace na voze (iterace 7). Rozsah vychází z funkcí, které nabízejí soubory SGBD jednotek
+referenčního vozu:
+
+- Sdružený přístroj (`KOMBI39C`): vlastní test, ručičky rychloměru, otáčkoměru, palivoměru, teploměru a spotřeby, kontrolky, gong.
+- Světla (`LCM_III`): jednotlivá vnější světla, podsvícení přístrojů.
+- Karosérie (`ZKE3`): odemknutí pátých dveří a zadního okna, ostřikovače, stěrače, ostřikovače světlometů, centrální zamykání,
+  vyhřívání a pohyb zrcátek.
+- Klimatizace (`IHKA39_5`): displej, ventilátor, klapky, vyhřívání zadního okna.
+- Průvodce testem s ručním označením výsledku u každé položky a uložením protokolu.
+
+Bezpečnostní pravidla:
+
+- Povoleny jsou pouze příkazy z pevného seznamu, ověřené proti EDIABAS a pro konkrétní verzi jednotky.
+- Test lze spustit jen při stojícím motoru, po potvrzení. Každá položka se po krátké době vypne, ukončení testu nebo chyba
+  vrací řízení jednotce.
+- Startér, imobilizér, airbag, brzdový systém a elektrická okna jsou z testu vyloučeny.
+
+**Kritérium dokončení:** zvolené komponenty reagují na voze a po ukončení testu se jednotky vrátí do běžného provozu.
+
+### Iterace 10: Nezávislost na souborech BMW
 
 - Simulátor s vlastními ukázkovými daty, spustitelný ihned po instalaci.
 - Distribuce vlastních překladů bez původních německých textů.
@@ -93,7 +115,7 @@ zařízení USB.
 
 **Kritérium dokončení:** po stažení repozitáře lze spustit simulátor bez dalších souborů.
 
-### Iterace 10: Rychlost živých dat
+### Iterace 11: Rychlost živých dat
 
 - Měření doby odezvy a zkrácení pauz mezi bajty a dotazy.
 - Ověření režimů 10 400 Bd a 115 200 Bd.
@@ -101,7 +123,7 @@ zařízení USB.
 
 **Kritérium dokončení:** obnovovací frekvence hlavních veličin alespoň 5 Hz bez výpadků.
 
-### Iterace 11: Rozšíření diagnostiky
+### Iterace 12: Rozšíření diagnostiky
 
 - Živá data dalších jednotek, nejprve klimatizace.
 - Porovnání dvou záznamů a dvou výpisů chyb.
@@ -109,7 +131,7 @@ zařízení USB.
 
 **Kritérium dokončení:** živá data alespoň jedné další jednotky jsou ověřena na voze.
 
-### Iterace 12: Zveřejnění
+### Iterace 13: Zveřejnění
 
 - Volba licence s ohledem na použité reference.
 - Anglická dokumentace.
@@ -124,5 +146,6 @@ zařízení USB.
 |---|---|
 | Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 7, nastavitelné pauzy |
 | Jiné verze jednotek v ostatních vozech | kontrola verzí před čtením živých dat a mazáním |
-| Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 9 |
+| Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 10 |
+| Nechtěný pohyb nebo trvalé sepnutí komponenty při testu | pevný seznam příkazů, časové omezení, ukončení diagnostiky |
 | Nestabilita při vyšší přenosové rychlosti | zachování režimu 9600 Bd jako výchozího |
