@@ -181,8 +181,9 @@ Zbývá:
 
 Bez termínu, ostatní iterace na ní nezávisí.
 
-Stav k 22. 12. 2026: na Macu s procesorem Apple Silicon ověřeno spuštění souborem `E39 Diag.command`, spojení s vozem
-a čtení chyb. Zbývá záznam dat, mazání chyb a Linux.
+Stav k 22. 12. 2026: na Macu s procesorem Apple Silicon ověřeno ve starší verzi aplikace spuštění souborem
+`E39 Diag.command`, spojení s vozem, čtení chyb všech jednotek a živá data při vypnutém motoru. Zbývá ověření aktuální
+verze, živá data s běžícím motorem, záznam dat, mazání chyb a Linux.
 
 - Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
 - Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.

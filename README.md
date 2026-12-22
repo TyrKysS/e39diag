@@ -146,10 +146,10 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Test komponent | ověřeno v simulátoru, příkazy odpovídají EDIABAS, na voze neověřeno |
 | Srovnání živých dat s INPA | neověřeno |
 | Záznam za jízdy | neověřeno |
-| macOS | neověřeno, plánováno později |
+| macOS | ověřeno na voze ve starší verzi aplikace: spojení, čtení chyb všech jednotek, živá data při vypnutém motoru (Apple Silicon); záznam a mazání neověřeno |
 | Linux | neověřeno, plánováno později |
 
-Testy na voze proběhly v systému Windows 11.
+Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 
 ## Známá omezení
 
@@ -174,6 +174,7 @@ Testy na voze proběhly v systému Windows 11.
 | 12 | porovnání záznamů, protokol z diagnostiky, živá data dalších jednotek |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
+| 15 | živá data podvozku, kalibrace snímače natočení volantu |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 
