@@ -24,7 +24,9 @@ MAX_STEPS = 2_000_000   # a job that runs longer is stuck
 ENCODING = "cp1252"
 
 # The only jobs this program will ever run. None of them changes anything in the car.
-READ_ONLY_JOBS = {"INITIALISIERUNG", "IDENTIFIKATION", "FS_LESEN"}
+READ_ONLY_JOBS = {"INITIALISIERUNG", "IDENTIFIKATION", "FS_LESEN",
+                  # live values of the DSC and the steering angle sensor
+                  "STATUS_IO_LESEN_ANALOG", "STATUS_IO_LESEN_GESCHW", "STATUS_IO_LESEN_DIGITAL", "STATUS_SG_ONLINE"}
 
 # EDIABAS error -> bit a job can mask to handle the error itself
 NO_ANSWER, TABLE_ERROR, OTHER_ERROR = 19, 10, 0

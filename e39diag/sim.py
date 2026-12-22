@@ -41,7 +41,41 @@ MODULES = {
     0x5B: {"00": "1b 17 00 dc 00 00 50 2b 00 2c 1d aa 3f", "04 01": "00"},
     0x00: {"00": "86 92 21 52 21 05 22 e9 36 02 03 24", "00 00": "86 92 21 52 21 05 22 e9 36 02 03 24", "04 00": "00"},
     0x60: {"00": "00 24 01 7f 2c 23 00 25 3f 03 2b 60 00"},  # answers, but not to fault requests
+    0x57: {"00": "06 76 02 32 04 01 30 60 33 02 02 04", "04 00": "00"},
 }
+T0 = time.monotonic()
+
+
+def chassis(t: float) -> dict[str, float]:
+    """An invented drive: about 30 km/h, the wheel turned left and right every 16 seconds."""
+    w = 2 * math.pi / 16
+    angle, rate = 90 * math.sin(w * t), 90 * w * math.cos(w * t)
+    speed = 30 + 3 * math.sin(t / 5)
+    yaw = speed / 3.6 * math.radians(angle / 16) / 2.9 * 180 / math.pi  # 16:1 steering, 2.9 m wheelbase
+    return {"angle": angle, "rate": rate, "speed": speed, "yaw": yaw, "lateral": math.radians(yaw) * speed / 3.6,
+            "pressure": max(0.0, 12 * math.sin(t / 3)), "brake": math.sin(t / 3) > 0.3}
+
+
+def chassis_reply(addr: int, data: bytes) -> str | None:
+    """Replies laid out the way BMW's status jobs read them."""
+    if (addr, data) not in ((0x56, b"\x0b\x00"), (0x56, b"\x0b\x01"), (0x56, b"\x0b\x02"), (0x57, b"\x1b\x01")):
+        return None
+    c = chassis(time.monotonic() - T0)
+    le = lambda v, k: (round(v / k) & 0xFFFF).to_bytes(2, "little")  # noqa: E731
+    be = lambda v, k: (round(v / k) & 0xFFFF).to_bytes(2, "big")  # noqa: E731
+    if addr == 0x57:
+        return (be(c["angle"], 45 / 1024) + be(c["rate"], 45 / 1024) + be(c["speed"], 1 / 16) + b"\x00\x0a").hex(" ")
+    if data == b"\x0b\x00":
+        inner = c["yaw"] / 100  # the outer wheels turn faster
+        wheels = [c["speed"] * (1 + s * inner) for s in (-1, 1, 1, -1)]  # rear left, front right, rear right, front left
+        return (b"\x00\x00" + b"".join(le(w, 1 / 16) for w in wheels)).hex(" ")
+    if data == b"\x0b\x01":
+        # the DSC sends the steering angle as sign and size, where -1 step is 0x8000
+        steps = round(abs(c["angle"]) / 0.04375)
+        angle = steps if c["angle"] >= 0 else 0x8000 | max(steps - 1, 0)
+        return (b"\x00\x00" + angle.to_bytes(2, "little") + le(c["yaw"], 0.1358) + le(c["pressure"], 0.3255)
+                + bytes([round(c["lateral"] / 0.192) & 0xFF, 0, 196 if c["brake"] else 0, 197, 255])).hex(" ")
+    return (b"\x00\x00" + bytes([0, 0x01 if c["brake"] else 0, 0, 0, 0, 0])).hex(" ")
 
 
 def module_reply(raw: bytes, cleared: set[int]) -> bytes:
@@ -51,7 +85,7 @@ def module_reply(raw: bytes, cleared: set[int]) -> bytes:
         return b""
     if addr not in MODULES:
         return b""
-    reply = MODULES[addr].get(data.hex(" "))
+    reply = chassis_reply(addr, data) or MODULES[addr].get(data.hex(" "))
     if addr in (0x80, 0x5B, 0x00) and data[:1] in (b"\x07", b"\x0c", b"\x30", b"\x9e", b"\x9f"):
         reply = ""  # component test
     if data[:1] == b"\x05":

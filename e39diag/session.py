@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import components, modules, report
+from . import chassis, components, modules, report
 from .best2 import Best2Error, NoAnswer
 from .dde import MAX_PER_REQUEST, Dde, Fault
 from .defs import Definitions
@@ -36,6 +36,7 @@ CYLINDERS = [f"dzmzMk{i}" for i in range(1, 7)]
 DEFAULT_CHANNELS = FAST + SLOW + CYLINDERS
 
 HISTORY_SECONDS = 300
+CHASSIS_RETRY = 10.0  # seconds before a chassis unit that could not be read is tried again
 RETRY_SECONDS = 2.0
 CLEAR_SETTLE = 1.5  # lets the units finish erasing before they are read again
 START_WITHIN = 3.0  # seconds; a component test that had to wait longer is not started
@@ -54,7 +55,7 @@ class Recorder:
         self._csv = csv.writer(self._file, delimiter=";")
         head = []
         for n in names:
-            m = defs.measurements[n]
+            m = defs.measurements.get(n) or chassis.CHANNELS[n]
             head.append(f"{m.label[lang]} [{m.unit[lang]}]" if m.unit[lang] else m.label[lang])
         self._csv.writerow(["t [s]", *head])
         self._t0: float | None = None
@@ -110,6 +111,7 @@ class Session:
         self.unsupported: list[str] = []
         self.cylinder_test = False
         self.missed = 0
+        self.chassis: dict = {"variants": {}, "errors": {}}  # what the chassis reader found out
 
     # -- called from other threads ------------------------------------------
 
@@ -124,7 +126,8 @@ class Session:
     def select(self, names: list[str]) -> list[str]:
         """Choose what to poll; unknown names are ignored."""
         with self._lock:
-            self._selected = [n for n in dict.fromkeys(names) if n in self.defs.measurements]
+            self._selected = [n for n in dict.fromkeys(names)
+                              if n in self.defs.measurements or n in chassis.CHANNELS]
             return self._selected
 
     def call(self, fn: Callable[[Dde], object], timeout: float = 15.0):
@@ -382,6 +385,7 @@ class Session:
                 "cylinder_test": self.cylinder_test, "missed": self.missed,
                 "test": self.test, "results": {k: r["works"] for k, r in self.results.items()},
                 "recording": {"file": rec.path.name, "rows": rec.rows} if rec else None,
+                "chassis": self.chassis,
             }
 
     def _log_head(self) -> list[str]:
@@ -478,10 +482,33 @@ class Session:
                 except Exception as e:  # handed to the caller
                     future.set_exception(e)
 
+    def _read_chassis(self, reader: chassis.ChassisReader, names: list[str], turn: int) -> dict:
+        """One status job of the chassis units per cycle; the jobs take turns."""
+        keys = [k for k in dict.fromkeys(chassis.CHANNELS[n].job for n in names)
+                if chassis.JOBS[k].addr not in reader.errors]
+        values: dict[str, float | None] = {}
+        error = ""
+        if keys:
+            # The steering angle is the value that changes fastest, so it is read twice as often.
+            order = [k for k in keys for _ in range(2 if k == "dsc_analog" else 1)]
+            key = order[turn % len(order)]
+            try:
+                values = reader.read(key)
+            except NoAnswer as e:  # a passing problem: the unit stays readable
+                self.log.note(f"chassis {key}: {e}")
+                error = str(e)
+        with self._lock:
+            self.chassis = {"variants": {f"{a:02X}": v for a, v in reader.variants.items()},
+                            "errors": {f"{a:02X}": e for a, e in reader.errors.items()}, "last_error": error}
+        return values
+
     def _poll(self, dde: Dde) -> None:
         failures = 0
         turn = 0
         last = time.monotonic()
+        reader = chassis.ChassisReader(dde.t)
+        retried = time.monotonic()
+        self.chassis = {"variants": {}, "errors": {}}
         while not self._stop.is_set():
             self._run_jobs(dde)
             if not dde.supported:  # no live values, but the other units can still be read
@@ -492,7 +519,8 @@ class Session:
                 names = list(self._selected)
                 if self._recorder:  # columns of a running recording keep being read
                     names += [n for n in self._recorder.names if n not in names]
-            names = [n for n in names if n not in dde.unsupported]
+            wheel = [n for n in names if n in chassis.CHANNELS]
+            names = [n for n in names if n not in dde.unsupported and n not in chassis.CHANNELS]
             if not dde.cylinder_test:  # without the test the DDE only reports zeros
                 names = [n for n in names if n not in CYLINDERS]
             fast = [n for n in names if n in FAST]
@@ -502,16 +530,25 @@ class Session:
             due = [fast] if fast else []
             if chunks and (turn % 2 == 0 or not fast):
                 due.append(chunks[(turn // 2 if fast else turn) % len(chunks)])
-            turn += 1
-            if not due:
+            # A unit that did not answer gets another chance; another version of a unit does not.
+            silent = [a for a in reader.errors if a not in reader.variants]
+            if wheel and silent and time.monotonic() - retried > CHASSIS_RETRY:
+                for a in silent:
+                    del reader.errors[a]
+                retried = time.monotonic()
+            this_turn, turn = turn, turn + 1
+            if not due and not wheel:
                 self._stop.wait(0.2)
                 dde.connect()  # still there?
                 continue
+            values: dict[str, float | None] = {}
+            t = time.time()
             try:
-                values = dde.read(due[0])
-                t = time.time()  # when the fast values were read
-                for group in due[1:]:
-                    values.update(dde.read(group))
+                if due:
+                    values = dde.read(due[0])
+                    t = time.time()  # when the fast values were read
+                    for group in due[1:]:
+                        values.update(dde.read(group))
                 failures = 0
             except KwpError:
                 failures += 1
@@ -520,6 +557,8 @@ class Session:
                 self._stop.wait(0.1)
                 dde.t.flush_input()
                 continue
+            if wheel:
+                values.update(self._read_chassis(reader, wheel, this_turn))
             now = time.monotonic()
             self._publish(t, values, 1 / max(now - last, 1e-3), dde)
             last = now

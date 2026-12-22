@@ -79,6 +79,8 @@ DS2_READS = {0x00, 0x04, 0x53}
 DS2_EXACT = {b"\x90\xff\xff"}  # airbag manufacturer data
 KWP_READS = {0x18, 0x17, 0x1A, 0xA2, 0x3E}
 DS2_LOGIN = 0x95
+# Live values, by unit: the status reads of the DSC and of the steering angle sensor.
+LIVE_READS = {0x56: {b"\x0b\x00", b"\x0b\x01", b"\x0b\x02"}, 0x57: {b"\x1b\x01"}}
 # On the car the first byte of a request sometimes arrives damaged. Another try helps then,
 # while a unit that stays silent is mostly not fitted and would only slow the scan down.
 TRIES_SILENT, TRIES_GARBLED = 2, 4
@@ -92,7 +94,8 @@ def check_request(request: bytes, addr: int) -> None:
               and request[4] in KWP_READS)
     elif len(request) >= 3:
         ok = (request[0] == addr and request[1] == len(request) + 1
-              and (request[2] in DS2_READS or request[2:] in DS2_EXACT))
+              and (request[2] in DS2_READS or request[2:] in DS2_EXACT
+                   or request[2:] in LIVE_READS.get(addr, ())))
     if not ok:
         raise Blocked(f"request {request.hex(' ')} is not on the read-only list")
 

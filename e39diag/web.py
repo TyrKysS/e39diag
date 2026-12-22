@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .chassis import CHANNELS as CHASSIS
 from .compare import compare
 from .components import COMPONENTS
 from .modules import CLEAR_VARIANTS
@@ -79,6 +80,7 @@ def create_app(session: Session) -> FastAPI:
                              for m in session.defs.measurements.values()],
             "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
             "cylinders": CYLINDERS,
+            "chassis": [{"name": c.name, "label": c.label, "unit": c.unit, "switch": c.switch} for c in CHASSIS.values()],
             "components": [{"key": c.key, "addr": f"{c.addr:02X}", "label": c.label, "expect": c.expect}
                            for c in COMPONENTS.values()],
             "recordings": str(session.recordings.resolve()),

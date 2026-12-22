@@ -198,6 +198,18 @@ Motivace: po opravě nefunkční kontroly trakce bylo nutné kalibrovat snímač
 Vedle polohy plynového pedálu chybí i úhel natočení volantu a další data podvozku. Rozsah se zjistí ve Windows z INPA
 a souborů SGBD jednotky DSC referenčního vozu.
 
+Zjištěno 22. 12. 2026 ze souborů INPA a SGBD, bez vozu:
+
+- DSC je jednotka `0x56` (`DSC57`), snímač natočení volantu samostatná jednotka `0x57` (`LWS5_1B`). INPA pro E39
+  používá skripty `ABSASC5` a `lws5`, kalibraci obsluhuje samostatný skript `LWS_ABGL` (verze 1.13, pro DSC57 a LWS5).
+- Živá data DSC čte služba DS2 `0B`: `0B 00` otáčky kol, `0B 01` analogové hodnoty (úhel natočení volantu, stáčivá
+  rychlost, příčné zrychlení, tlak brzd, napětí), `0B 02` spínače a ventily, `0B 03` údaje ze sběrnice CAN.
+- Snímač natočení volantu: `0B 01` napětí a proud snímače, `0B 00` digitální stav, `1B 00` až `1B 02` stav jednotky.
+  Kalibraci čte `40` a zapisuje `42`, úloha `ABGLEICH_VORGEBEN` zapisuje zadané hodnoty.
+- Úlohy DSC `TEST_*` nahrávají do jednotky kód (`31`) a z aplikace se nepoužijí.
+- Postup `LWS_ABGL` pro DSC57 zahrnuje i přihlášení k DSC (`90`) a kroky pro snímače příčného zrychlení a tlaku.
+  Přesné pořadí příkazů je nutné zjistit záznamem komunikace INPA.
+
 Průzkum ve Windows:
 
 - Která jednotka a soubor SGBD obsluhuje DSC a snímač natočení volantu v referenčním voze, jaká je jejich verze.
@@ -205,6 +217,18 @@ Průzkum ve Windows:
   a tlak v brzdovém systému.
 - Jaké úlohy SGBD a příkazy používá INPA ke kalibraci snímače, jaké jsou podmínky provedení a jak se ověří výsledek.
 - Záznam komunikace INPA s jednotkou při čtení živých dat a kalibraci jako reference pro simulátor.
+
+Hotovo, ověřeno v simulátoru:
+
+- Karta *Podvozek*: úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd,
+  napětí, spínače a stav čerpadla a relé ventilů. Hodnoty přepočítávají úlohy SGBD `STATUS_IO_LESEN_*` a `STATUS_SG_ONLINE`.
+- Na lince jsou povoleny jen dotazy `0B 00` až `0B 02` pro DSC a `1B 01` pro snímač. Čtou se jen verze `DSC57`
+  a `LWS5_1B`, identifikace se ověří jednou za spojení. Kratší odpověď, než úloha dekóduje, se odmítne.
+- Při otevřené kartě se z motoru čtou jen otáčky, úloha DSC s úhlem natočení se čte dvakrát častěji než ostatní.
+- Simulátor odpovídá s rozložením bajtů, které úlohy SGBD čtou.
+
+Zbývá ověřit na voze: střídání dotazů na motor a jednotky DS2 na jedné lince, shodu hodnot s INPA, směr úhlu natočení
+(kladný úhel aplikace zobrazuje jako natočení doleva) a obnovovací frekvenci.
 
 Rozsah:
 

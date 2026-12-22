@@ -31,6 +31,26 @@
     <p class="hint" data-t="cylHint"></p>
     <div id="cyl"></div>
   </section>
+  <section id="chassis" hidden>
+    <div class="cluster">
+      <div class="steer"><svg id="wheel" viewBox="-50 -50 100 100" aria-hidden="true"><g><circle r="43"/><circle r="9"/><path d="M-43 0H-9M9 0H43M0 9V43"/></g></svg>
+        <p class="rpm"><b id="angle">–</b> <span>°</span></p></div>
+      <p class="hint" id="angle-note"></p>
+      <p class="hint" id="chassis-note" role="status"></p>
+      <h3 data-t="wheelsTitle"></h3>
+      <div id="wheels"></div>
+      <h3 data-t="switchesTitle"></h3>
+      <ul id="switches"></ul>
+    </div>
+    <div>
+      <h3 data-t="chartsTitle"></h3>
+      <div id="chassis-charts"></div>
+    </div>
+    <div class="more">
+      <h3 data-t="moreTitle"></h3>
+      <dl id="chassis-readings"></dl>
+    </div>
+  </section>
   <section id="faults" hidden>
     <div class="row"><h2 id="fault-title"></h2><button id="scan" class="main" type="button" data-t="scanCar"></button><button id="fault-load" type="button" data-t="readFaults"></button><button id="report" type="button" data-t="report" hidden></button></div>
     <p class="hint" id="fault-note" role="status"></p>

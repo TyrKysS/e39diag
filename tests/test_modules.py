@@ -4,7 +4,7 @@ import struct
 
 import pytest
 
-from e39diag import best2, modules
+from e39diag import best2, modules, sim
 from e39diag.best2 import Best2Error, Interpreter, NoAnswer, Program
 from e39diag.defs import Definitions, load as defs_load
 from e39diag.modules import Blocked, CarLink, Module, check_request, describe_fault, scan_module, Texts
@@ -256,4 +256,5 @@ def test_clear_sends_exactly_what_bmw_sends():
 
 def test_a_unit_that_refuses_to_clear_is_reported(monkeypatch):
     monkeypatch.setattr(modules, "CLEAR_TIMEOUT", 0.01)
+    monkeypatch.delitem(sim.MODULES, 0x57)  # the simulated steering angle sensor stays silent here
     assert "no reply" in modules.clear_module(SimTransport(modules=True), 0x57, "LWS5_1B")

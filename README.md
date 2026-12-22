@@ -19,6 +19,8 @@ rok výroby 2002, 142 kW, manuální převodovka.
 - **Živá data:** přibližně 160 měřených veličin, grafy skutečných a požadovaných hodnot plnicího tlaku, tlaku v railu
   a hmotnosti nasávaného vzduchu.
 - **Korekce vstřikovaného množství** pro jednotlivé válce.
+- **Živá data podvozku:** úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd
+  a stav spínačů.
 - **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
   Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
 - **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
@@ -89,6 +91,11 @@ Rozhraní je dostupné na adrese `http://127.0.0.1:8039`. V systému macOS lze a
 Řídicí jednotka korekce poskytuje až po spuštění testu tlačítkem na kartě *Válce*. Test nemění uložená data a ukončí se
 tlačítkem nebo zavřením aplikace.
 
+### Podvozek
+
+Karta *Podvozek* zobrazuje živá data jednotky DSC a snímače natočení volantu. Podporovány jsou verze `DSC57`
+a `LWS5_1B`. Při otevřené kartě se z motoru čtou jen otáčky. Záznam spuštěný na této kartě obsahuje hodnoty podvozku.
+
 ### Mazání chyb
 
 Mazání je dostupné po načtení celého vozu. Zahrnuje označené jednotky, bez označení všechny podporované jednotky s uloženou
@@ -150,6 +157,7 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Čtení chyb celého vozu | ověřeno na voze, 10 komunikujících jednotek |
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
+| Živá data podvozku | ověřeno v simulátoru, na voze neověřeno |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Test komponent | ověřeno v simulátoru, příkazy odpovídají EDIABAS, na voze neověřeno |
@@ -203,6 +211,7 @@ uv run pytest
 | `dde.py`, `modules.py` | řídicí jednotka motoru, ostatní řídicí jednotky |
 | `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
 | `components.py` | test komponent |
+| `chassis.py` | živá data DSC a snímače natočení volantu |
 | `compare.py` | porovnání dvou čtení vozu |
 | `report.py` | diagnostický protokol |
 | `sim.py` | simulátor vozu |

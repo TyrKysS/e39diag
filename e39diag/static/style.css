@@ -76,6 +76,29 @@ svg .cursor { stroke: var(--soft); }
 #cyl .bar i.down { top: 50%; border-radius: 0 0 4px 4px; }
 #cyl span { color: var(--soft); font-size: 14px; }
 
+#chassis { display: grid; grid-template-columns: minmax(270px, 4fr) minmax(0, 8fr); gap: 28px; }
+#chassis h3 { margin: 18px 0 6px; font-size: 15px; color: var(--soft); font-weight: 600; }
+#chassis > div > h3:first-child { margin-top: 0; }
+#chassis .more { grid-column: 1 / -1; }
+#chassis-readings { columns: 3 300px; column-gap: 32px; }
+#chassis-readings div { break-inside: avoid; }
+.steer { display: flex; align-items: center; gap: 18px; }
+#wheel { flex: none; width: 96px; height: 96px; }
+#wheel g { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; transition: transform .2s; }
+#wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#wheels div { padding: 8px 12px; border-radius: 8px; background: var(--surface); }
+#wheels span { display: block; color: var(--soft); font-size: 13px; }
+#wheels b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#switches { display: flex; flex-wrap: wrap; gap: 6px; }
+#switches li { padding: 4px 12px; border: 1px solid var(--axis); border-radius: 99px; color: var(--soft); font-size: 14px; }
+#switches li.on { background: var(--actual); border-color: var(--actual); color: #fff; }
+#chassis-readings div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--grid); }
+#chassis-readings dt { color: var(--soft); }
+#chassis-readings dd { font-size: 20px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#chassis-readings dd small { font-size: 14px; font-weight: 400; color: var(--soft); }
+#chassis-note.bad { color: var(--bad); font-weight: 600; }
+#chassis-charts { display: grid; gap: 12px; align-content: start; }
+
 #scan-meter { margin: 14px 0 0; max-width: 640px; }
 #scan-meter i { transition: transform .3s; }
 .faults { display: grid; gap: 24px; margin-top: 20px; }
@@ -138,7 +161,7 @@ button.main { background: var(--ink); border-color: var(--ink); color: var(--pag
 #rec-columns button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--page); }
 
 @media (max-width: 860px) {
-  #engine, .split { grid-template-columns: minmax(0, 1fr); }
+  #engine, #chassis, .split { grid-template-columns: minmax(0, 1fr); }
   #cyl .bar { height: 190px; }
   .faults li { grid-template-columns: minmax(0, 1fr); }
 }

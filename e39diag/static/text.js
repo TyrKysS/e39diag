@@ -1,7 +1,7 @@
 // All interface texts. Names of values and faults come from the server.
 export const TEXT = {
   cs: {
-    tabs: { engine: "Motor", cylinders: "Válce", faults: "Chyby", components: "Test", values: "Všechny hodnoty", recordings: "Záznamy" },
+    tabs: { engine: "Motor", cylinders: "Válce", chassis: "Podvozek", faults: "Chyby", components: "Test", values: "Všechny hodnoty", recordings: "Záznamy" },
     sim: "Simulátor: zobrazená data jsou smyšlená, vůz není připojen.",
     connected: "Připojeno", perSec: "čtení/s", connecting: "Vyhledávání vozu",
     appDown: "Aplikace neběží, je nutné ji znovu spustit",
@@ -27,6 +27,7 @@ export const TEXT = {
       "this version of the unit cannot be tested": "test není pro tuto verzi jednotky ověřený",
       "connection to the car was lost": "spojení s vozem bylo přerušeno, je nutné vypnout a zapnout zapalování",
       "the unit did not confirm the end of the test": "Jednotka nepotvrdila konec testu. Je nutné vypnout a znovu zapnout zapalování.",
+      "this version of the unit is not supported": "tato verze jednotky není podporována",
     },
     help: "Připojte kabel k diagnostické zásuvce, přepínač nastavte na propojené piny 7 a 8 a zapněte zapalování (klíč v poloze 2). Ukončete program INPA. Připojení proběhne automaticky.",
     helpFor: {
@@ -45,6 +46,12 @@ export const TEXT = {
     cylHint: "Množství paliva, které jednotka přidává nebo ubírá pro rovnoměrný chod motoru. Hodnoty se porovnávají při volnoběhu na zahřátém motoru, výrazná odchylka jednoho válce vyžaduje kontrolu. Korekce jsou dostupné po spuštění testu. Test nemění uložená data a ukončí se i zavřením aplikace.",
     cylStart: "Spustit test válců", cylStop: "Ukončit test",
     cyl: "Válec",
+    wheelsTitle: "Otáčky kol", switchesTitle: "Spínače a akční členy",
+    chartsTitle: "Průběh za poslední minutu", moreTitle: "Další hodnoty",
+    angleNote: v => `Snímač natočení volantu: ${v} °. Při otevřené kartě se z motoru čtou jen otáčky.`,
+    chassisUnits: { "56": "DSC", "57": "Snímač natočení volantu" },
+    chassisFail: (unit, e) => `${unit}: ${e}`, chassisNow: e => `Poslední čtení se nezdařilo: ${e}`,
+    yaw: "Stáčivá rychlost", lateral: "Příčné zrychlení", pressure: "Tlak brzd", steering: "Úhel natočení volantu", sensor: "snímač",
     scanCar: "Načíst celý vůz", readFaults: "Jen motor", report: "Protokol", reading: "Čtení chyb…", faultsIdle: "Uložené chyby",
     scanHint: "Načte všechny řídicí jednotky vozu. Čtení trvá přibližně půl minuty, živá data jsou po tuto dobu pozastavena.",
     scanStep: (name, i, n) => `${name} (${i} z ${n})`,
@@ -85,7 +92,7 @@ export const TEXT = {
     recPick: "Výběr záznamu a zobrazených hodnot.", csv: "CSV", failed: "Operace se nezdařila",
   },
   en: {
-    tabs: { engine: "Engine", cylinders: "Cylinders", faults: "Faults", components: "Test", values: "All values", recordings: "Recordings" },
+    tabs: { engine: "Engine", cylinders: "Cylinders", chassis: "Chassis", faults: "Faults", components: "Test", values: "All values", recordings: "Recordings" },
     sim: "Simulator: the data is invented, no car is connected.",
     connected: "Connected", perSec: "readings/s", connecting: "Looking for the car",
     appDown: "The app is not running, start it again in the terminal",
@@ -112,6 +119,12 @@ export const TEXT = {
     cylHint: "How much fuel the ECU adds or removes to keep the engine running smoothly. Compare at idle with a warm engine. A cylinder that differs clearly from the others is worth checking. The ECU only reports the corrections once the test is started. The test stores nothing and also ends when the app is closed.",
     cylStart: "Start cylinder test", cylStop: "Stop the test",
     cyl: "Cylinder",
+    wheelsTitle: "Wheel speeds", switchesTitle: "Switches and actuators",
+    chartsTitle: "The last minute", moreTitle: "More values",
+    angleNote: v => `Steering angle sensor: ${v} °. While this tab is open, only the revs are read from the engine.`,
+    chassisUnits: { "56": "DSC", "57": "Steering angle sensor" },
+    chassisFail: (unit, e) => `${unit}: ${e}`, chassisNow: e => `The last reading failed: ${e}`,
+    yaw: "Yaw rate", lateral: "Lateral acceleration", pressure: "Brake pressure", steering: "Steering angle", sensor: "sensor",
     scanCar: "Read the whole car", readFaults: "Engine only", report: "Report", reading: "Reading faults…", faultsIdle: "Stored faults",
     scanHint: "Goes through every control unit in the car. It takes about half a minute; live values pause meanwhile.",
     scanStep: (name, i, n) => `${name} (${i} of ${n})`,

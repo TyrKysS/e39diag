@@ -23,7 +23,11 @@ const api = async (method, path, body) => {
 
 const WINDOW = 60; // seconds shown in the live charts
 const defs = await (await fetch("/api/definitions")).json();
-const byName = new Map(defs.measurements.map(m => [m.name, m]));
+const byName = new Map([...defs.measurements, ...defs.chassis].map(m => [m.name, m]));
+const CHASSIS = defs.chassis.map(c => c.name);
+// What the car is asked for: the chosen engine values, or on the chassis tab its values and the revs.
+const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : selected;
+const sendPolled = () => api("POST", "channels", { names: polled() }).catch(() => { /* sent again on reconnect */ });
 let lang = store.get("lang", "cs");
 let T = TEXT[lang];
 let status = null;
@@ -98,6 +102,64 @@ function drawCylinders() {
       el("b", { textContent: (v > 0 ? "+" : "") + format(v, "mm³") }), el("span", { textContent: "mm³" }),
       el("div", { className: "bar" }, bar), el("span", { textContent: `${T.cyl} ${i + 1}` }));
   }));
+}
+
+// ---- Chassis
+
+const chassisCharts = new ChartGroup($("chassis-charts"));
+let chassisCells = new Map(), wheelCells = new Map(), switchCells = new Map();
+const WHEELS = [["dsc.wheel_fl", "dsc.wheel_fr"], ["dsc.wheel_rl", "dsc.wheel_rr"]].flat();
+// the values that have no chart of their own
+const CHASSIS_LIST = ["lws.rate", "lws.speed", "dsc.ignition", "dsc.brake_light_u", "dsc.sensor_u", "dsc.button_u"];
+
+function buildChassis() {
+  chassisCharts.clear();
+  const line = (title, names, range) => {
+    const unit = byName.get(names[0]).unit[lang];
+    chassisCharts.add({
+      title, unit, range, locale: locale(), format: v => format(v, unit),
+      series: names.map((n, i) => ({ label: names.length > 1 ? (i ? T.sensor : "DSC") : "", target: i > 0, points: () => samples.get(n) ?? [] })),
+      window: () => [lastTime - WINDOW, lastTime],
+      timeLabel: (t, end) => `${Math.round(t - end)} s`,
+    });
+  };
+  line(T.steering, ["dsc.angle", "lws.angle"], [-90, 90]);
+  line(T.yaw, ["dsc.yaw"], [-20, 20]);
+  line(T.lateral, ["dsc.lateral"], [-5, 5]);
+  line(T.pressure, ["dsc.pressure"], [0, 40]);
+  wheelCells = new Map();
+  $("wheels").replaceChildren(...WHEELS.map(n => {
+    const value = el("b");
+    wheelCells.set(n, value);
+    return el("div", {}, el("span", { textContent: byName.get(n).label[lang] }), value, " ", el("small", { textContent: byName.get(n).unit[lang] }));
+  }));
+  switchCells = new Map();
+  $("switches").replaceChildren(...defs.chassis.filter(c => c.switch).map(c => {
+    const item = el("li", { textContent: c.label[lang] });
+    switchCells.set(c.name, item);
+    return item;
+  }));
+  chassisCells = new Map();
+  $("chassis-readings").replaceChildren(...CHASSIS_LIST.map(n => {
+    const value = el("span"), m = byName.get(n);
+    chassisCells.set(n, value);
+    return el("div", {}, el("dt", { textContent: m.label[lang] }), el("dd", {}, value, " ", el("small", { textContent: m.unit[lang] })));
+  }));
+}
+
+function drawChassis() {
+  const angle = latest.get("dsc.angle") ?? latest.get("lws.angle");
+  $("angle").textContent = format(latest.get("dsc.angle"), "°");
+  // a positive angle is shown as turned to the left, to be checked on the car
+  $("wheel").firstElementChild.style.transform = `rotate(${-(angle ?? 0)}deg)`;
+  $("angle-note").textContent = T.angleNote(format(latest.get("lws.angle"), "°"));
+  for (const [n, value] of [...wheelCells, ...chassisCells]) value.textContent = show(n);
+  for (const [n, item] of switchCells) item.classList.toggle("on", latest.get(n) === 1);
+  const c = status?.chassis ?? {}, problems = Object.entries(c.errors ?? {}).map(([addr, e]) => T.chassisFail(T.chassisUnits[addr] ?? addr, T.errors[e] ?? e));
+  if (c.last_error) problems.push(T.chassisNow(T.errors[c.last_error] ?? c.last_error));
+  $("chassis-note").textContent = problems.join(" ");
+  $("chassis-note").classList.toggle("bad", problems.length > 0);
+  chassisCharts.draw();
 }
 
 // ---- Faults
@@ -366,8 +428,8 @@ function drawValues() {
 function setSelected(names) {
   selected = names;
   store.set("selected", names);
-  for (const n of [...samples.keys()]) if (!names.includes(n)) { latest.delete(n); samples.delete(n); }
-  api("POST", "channels", { names }).catch(() => { /* sent again on reconnect */ });
+  for (const n of [...samples.keys()]) if (!polled().includes(n)) { latest.delete(n); samples.delete(n); }
+  sendPolled();
   buildEngine();
   drawValues();
 }
@@ -426,12 +488,14 @@ function drawRecording() {
 
 // ---- Frame: tabs, language, connection
 
-const DRAW = { components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
+const DRAW = { chassis: drawChassis, components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
 let tab = location.hash.slice(1);
 if (!TEXT.cs.tabs[tab]) tab = "engine";
 
 function openTab(name) {
+  const chassisChanged = (tab === "chassis") !== (name === "chassis");
   tab = name;
+  if (chassisChanged) sendPolled();
   history.replaceState(null, "", `#${name}`);
   for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== name;
   for (const b of $("tabs").children) {
@@ -472,6 +536,7 @@ function setLanguage() {
   }));
   $("rec-folder").textContent = T.recFolder(defs.recordings);
   buildEngine();
+  buildChassis();
   buildValues();
   buildTests();
   drawFaults();
@@ -517,17 +582,18 @@ const events = new EventSource("/api/events");
 let fresh = true;
 events.onopen = () => {
   fresh = true; // the server replays its history on every new connection
-  api("POST", "channels", { names: selected }).catch(() => {});
+  sendPolled();
 };
 events.onerror = () => { latest.clear(); drawStatus(true); DRAW[tab]?.(); drawTests(true); };
 events.onmessage = e => {
   const msg = JSON.parse(e.data), before = status?.state;
   status = msg.status;
   if (fresh) { samples.clear(); fresh = false; }
+  const wanted = new Set(polled());
   for (const { t, v } of msg.samples) {
     lastTime = t;
     for (const n in v) {
-      if (!selected.includes(n)) continue;
+      if (!wanted.has(n)) continue;
       if (!samples.has(n)) samples.set(n, []);
       const list = samples.get(n);
       list.push([t, v[n]]);
