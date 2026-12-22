@@ -24,6 +24,7 @@ rok výroby 2002, 142 kW, manuální převodovka.
 - **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
 - **Test komponent:** přístroje, gong, displej a klapky klimatizace, vyhřívání zadního skla, ostřikovače.
 - **Porovnání dvou čtení** celého vozu: nové, zmizelé a trvající závady.
+- **Diagnostický protokol:** přehled čtení vozu ve formátu HTML k tisku nebo uložení do PDF.
 - **Záznam dat** do formátu CSV a jejich prohlížení v aplikaci.
 - **Simulátor vozu** pro vývoj a testování.
 
@@ -104,6 +105,13 @@ zapalování a vypnutý motor. Každý test se po krátké době sám ukončí, 
 Na kartě *Chyby* lze porovnat dvě uložená čtení celého vozu, například před jízdou a po ní. Jednotky, které se v některém
 z nich nepodařilo přečíst, se uvádějí zvlášť.
 
+### Diagnostický protokol
+
+Tlačítko *Protokol* na kartě *Chyby* vytvoří přehled posledního čtení celého vozu a otevře ho v nové záložce prohlížeče.
+Protokol obsahuje souhrn, chyby podle jednotek s verzemi jednotek, výsledek mazání, pokud čtení následovalo po mazání,
+a změny oproti dřívějšímu čtení. Dřívějším čtením je čtení zvolené v porovnání, jinak čtení předchozí. Výsledky testu
+komponent ze stejného dne se přidávají také. Protokol se ukládá do `logs/reports/` a do PDF se převede tiskem z prohlížeče.
+
 ### Uložené soubory
 
 | Složka | Obsah |
@@ -112,6 +120,7 @@ z nich nepodařilo přečíst, se uvádějí zvlášť.
 | `logs/scans/` | čtení celého vozu |
 | `logs/cleared/` | stav jednotek před mazáním chyb a výsledek mazání |
 | `logs/tests/` | výsledky testu komponent |
+| `logs/reports/` | diagnostické protokoly |
 | `logs/comm/` | průběh komunikace při čtení a mazání chyb a při testu komponent |
 
 Data ze simulátoru se ukládají odděleně do `logs/recordings/simulator/`.
@@ -171,7 +180,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | 9 | ověření testu komponent na voze |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 12 | porovnání záznamů, protokol z diagnostiky, živá data dalších jednotek |
+| 12 | porovnání záznamů, živá data dalších jednotek |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
 | 15 | živá data podvozku, kalibrace snímače natočení volantu |
@@ -195,6 +204,7 @@ uv run pytest
 | `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
 | `components.py` | test komponent |
 | `compare.py` | porovnání dvou čtení vozu |
+| `report.py` | diagnostický protokol |
 | `sim.py` | simulátor vozu |
 
 Referencí pro chování instrukcí SGBD byl projekt [EdiabasLib](https://github.com/uholeschak/ediabaslib).

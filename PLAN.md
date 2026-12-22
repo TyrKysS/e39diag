@@ -159,11 +159,12 @@ Bezpečnostní pravidla:
 Hotovo:
 
 - Porovnání dvou výpisů chyb: nové, zmizelé a trvající závady, změna četnosti. Ověřeno na výpisech z vozu.
+- Diagnostický protokol ve formátu HTML: souhrn, chyby podle jednotek, výsledek mazání, změny oproti dřívějšímu čtení
+  a test komponent ze stejného dne. Ověřeno na výpisech z vozu a v simulátoru.
 
 Zbývá:
 
 - Porovnání dvou záznamů.
-- Export výsledků diagnostiky do přehledného protokolu.
 - Živá data dalších jednotek, nejprve klimatizace.
 
 **Kritérium dokončení:** živá data alespoň jedné další jednotky jsou ověřena na voze.

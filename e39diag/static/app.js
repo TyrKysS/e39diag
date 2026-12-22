@@ -211,6 +211,7 @@ function drawFaults() {
   const count = bad.reduce((n, m) => n + m.faults.length, 0), step = busy === "scan" || busy === "clear" ? status?.scan : null;
   drawClear();
   $("scan").disabled = !!busy;
+  $("report").hidden = !!busy || !report || !!report.engineOnly;
   $("fault-load").disabled = !!busy || status?.supported === false;
   $("fault-title").textContent = busy === "clear" ? T.clearing : busy ? T.reading : reportError ? (report ? T.clearProblem : T.faultFail) : !report ? T.faultsIdle
     : count ? T.faultCount(count) : T.noFaults;
@@ -232,6 +233,22 @@ function drawFaults() {
     ...(report && !report.engineOnly ? [
       ...line(T.cleanUnits, modules.filter(m => m.state === "ok" && !m.faults.length)),
       ...line(T.silentUnits, modules.filter(m => m.state === "silent"))] : []));
+}
+
+// ---- Report of the newest scan, with the changes shown in the comparison below
+
+async function saveReport() {
+  const page = window.open("", "_blank"); // opened right away, browsers block it after a wait
+  const old = $("cmp-old").value, latest = $("cmp-new").value === $("cmp-new").dataset.newest;
+  const against = !$("compare").hidden && latest && old !== $("cmp-new").value ? old : undefined;
+  try {
+    const { name } = await (await api("POST", "report", { lang, against })).json();
+    if (page) page.location = `/api/reports/${encodeURIComponent(name)}`;
+    else location.href = `/api/reports/${encodeURIComponent(name)}`;
+  } catch (e) {
+    page?.close();
+    alert(`${T.failed}: ${e.message}`);
+  }
 }
 
 // ---- Comparison of two scans
@@ -487,6 +504,7 @@ $("cyl-test").onclick = async () => {
 };
 $("scan").onclick = () => readFaults("scan");
 $("clear").onclick = askClear;
+$("report").onclick = saveReport;
 $("cmp-old").onchange = $("cmp-new").onchange = loadCompare;
 $("fault-load").onclick = () => readFaults("faults");
 $("search").oninput = buildValues;

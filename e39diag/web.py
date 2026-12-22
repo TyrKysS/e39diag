@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -45,6 +45,11 @@ class ComponentResult(BaseModel):
 
 class RecordingStart(BaseModel):
     lang: str = "en"
+
+
+class ReportRequest(BaseModel):
+    lang: str = "cs"
+    against: str | None = None  # the earlier scan to compare with; the one before the newest when left out
 
 
 def from_app(x_e39diag: str | None = Header(None)) -> None:
@@ -174,6 +179,20 @@ def create_app(session: Session) -> FastAPI:
         if a not in saved or b not in saved:
             raise HTTPException(404, "no such scan")
         return compare(*(saved[name] for name in sorted((a, b))))
+
+    @app.post("/api/report", dependencies=[Depends(from_app)])
+    def save_report(body: ReportRequest):
+        try:
+            return {"name": session.save_report(body.lang if body.lang in ("en", "cs") else "cs", body.against)}
+        except (ValueError, KeyError) as e:
+            raise HTTPException(404, "no such scan") from e
+
+    @app.get("/api/reports/{name}")
+    def saved_report(name: str):
+        known = {f.name: f for f in session.reports.glob("*.html")}
+        if name not in known:
+            raise HTTPException(404, "no such report")
+        return HTMLResponse(known[name].read_text(encoding="utf-8"))
 
     @app.post("/api/recording", dependencies=[Depends(from_app)])
     def start_recording(body: RecordingStart):

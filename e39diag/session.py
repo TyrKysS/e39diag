@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import components, modules
+from . import components, modules, report
 from .best2 import Best2Error, NoAnswer
 from .dde import MAX_PER_REQUEST, Dde, Fault
 from .defs import Definitions
@@ -87,6 +87,7 @@ class Session:
         self.cleared = recordings.parent / "cleared" if not simulated else recordings / "cleared"
         self.comm = recordings.parent / "comm" if not simulated else recordings / "comm"
         self.tests = recordings.parent / "tests" if not simulated else recordings / "tests"
+        self.reports = recordings.parent / "reports" if not simulated else recordings / "reports"
         self.test: dict | None = None  # the component test that runs or ran last
         self.results: dict[str, dict] = {}  # what the user saw, by component
         self._results_path: Path | None = None
@@ -337,6 +338,39 @@ class Session:
             except (OSError, ValueError):
                 continue  # one damaged file must not hide the others
         return scans
+
+    def _tests_of_day(self, day: str) -> dict | None:
+        """The newest component test record with a result from that day (YYYY-MM-DD)."""
+        for f in sorted(self.tests.glob("*.json"), reverse=True):
+            try:
+                record = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if any(r["time"].startswith(day) for r in record.get("results", {}).values()):
+                return record
+        return None
+
+    def save_report(self, lang: str = "cs", against: str | None = None) -> str:
+        """Report of the newest saved scan, saved to logs/reports/; returns the file name.
+
+        The changes are shown against the scan named by against, or the one before
+        the newest. Component test results are added when they are from the same day.
+        """
+        saved = self.saved_scans()
+        if not saved:
+            raise ValueError("no scan saved yet")
+        names = list(saved)
+        name = names[0]
+        if against is not None and against not in saved:
+            raise KeyError(against)
+        before = against if against is not None else names[1] if len(names) > 1 else None
+        scan = saved[name]
+        page = report.build(scan, name, lang, saved[before] if before and before != name else None,
+                            self._tests_of_day(scan["time"][:10]), self.simulated)
+        self.reports.mkdir(parents=True, exist_ok=True)
+        path = self.reports / f"{name}_{lang}.html"
+        path.write_text(page, encoding="utf-8")
+        return path.name
 
     def status(self) -> dict:
         with self._lock:
