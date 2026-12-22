@@ -1,7 +1,7 @@
 # e39diag
 
 Multiplatformní diagnostický nástroj pro **BMW E39 530d** s motorem M57. Komunikuje s řídicími jednotkami přes kabel K+DCAN
-a ve webovém rozhraní zobrazuje živá data motoru a chybové kódy celého vozu v češtině a angličtině.
+a ve webovém rozhraní zobrazuje živá data motoru a podvozku a chybové kódy celého vozu v češtině a angličtině.
 
 ![Živá data motoru](docs/engine.png)
 
@@ -65,6 +65,8 @@ uv run e39diag extract --sgbd /cesta/k/Ecu/D40M57A1.prg     # vlastní umístěn
 ```
 
 Definice se uloží do `data/private/`. Složku lze přenést na další počítače, na kterých EDIABAS není nainstalován.
+Karta *Podvozek* potřebuje ze složky `data/private/sgbd/` soubory `D_0056.grp`, `D_0057.grp`, `dsc57.prg` a `lws5_1b.prg`,
+které import zkopíruje spolu s ostatními.
 
 **4. Nastavení systému**
 
@@ -172,6 +174,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 
 - Živá data jsou podporována pouze pro řídicí jednotku DDE 4.0 motoru M57 (varianta `DDE40KW0`). Jinou jednotku aplikace rozpozná
   a živá data ani mazání nepovolí.
+- Živá data podvozku jsou podporována pouze pro verze jednotek z referenčního vozu (`DSC57`, `LWS5_1B`).
 - Mazání chyb je povoleno pouze pro ověřené verze jednotek, tedy verze z referenčního vozu.
 - Mazání chyb airbagu není podporováno.
 - Obnovovací frekvence živých dat je přibližně 3 Hz.
@@ -191,7 +194,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | 12 | porovnání záznamů, živá data dalších jednotek |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
-| 15 | živá data podvozku, kalibrace snímače natočení volantu |
+| 15 | ověření živých dat podvozku na voze, kalibrace snímače natočení volantu |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 

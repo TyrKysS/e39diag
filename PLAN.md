@@ -87,7 +87,7 @@ zařízení USB.
 | 1 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
 | 2 | Rychlost živých dat (iterace 11) | ano, stojící |
 | 3 | Ověření testu komponent (iterace 9) | ano, stojící |
-| 4 | Podvozek a kalibrace snímače natočení volantu (iterace 15) | ano, stojící, průzkum ve Windows s INPA |
+| 4 | Podvozek: ověření živých dat na voze, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
 | 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
 | 6 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
@@ -184,7 +184,7 @@ Bez termínu, ostatní iterace na ní nezávisí.
 
 Stav k 22. 12. 2026: na Macu s procesorem Apple Silicon ověřeno ve starší verzi aplikace spuštění souborem
 `E39 Diag.command`, spojení s vozem, čtení chyb všech jednotek a živá data při vypnutém motoru. Zbývá ověření aktuální
-verze, živá data s běžícím motorem, záznam dat, mazání chyb a Linux.
+verze včetně karty Podvozek a diagnostického protokolu, živá data s běžícím motorem, záznam dat, mazání chyb a Linux.
 
 - Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
 - Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.
@@ -256,3 +256,4 @@ DSC nesvítí.
 | Nechtěný pohyb nebo trvalé sepnutí komponenty při testu | pevný seznam příkazů, časové omezení, ukončení diagnostiky |
 | Nestabilita při vyšší přenosové rychlosti | zachování režimu 9600 Bd jako výchozího |
 | Chybná kalibrace snímače natočení volantu ovlivní funkci DSC | pevný seznam příkazů, kontrola podmínek, kontrolní čtení |
+| Střídání dotazů na motor a jednotky DS2 na jedné lince naruší komunikaci | ověření na voze, čtení podvozku jen při otevřené kartě |
