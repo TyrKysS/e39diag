@@ -5,8 +5,8 @@ Dokument popisuje technické řešení, dokončené etapy a plánované iterace.
 ## Cíl
 
 Diagnostický nástroj pro BMW E39 530d s motorem M57, nezávislý na programu INPA a systému Windows. Rozsah tvoří čtení živých dat,
-čtení a mazání chybových kódů a test vybraných komponent. Kódování a programování jednotek součástí projektu
-nejsou.
+čtení a mazání chybových kódů, test vybraných komponent a servisní kalibrace, například snímače natočení volantu.
+Kódování a programování jednotek součástí projektu nejsou.
 
 ## Architektura
 
@@ -87,8 +87,9 @@ zařízení USB.
 | 1 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
 | 2 | Rychlost živých dat (iterace 11) | ano, stojící |
 | 3 | Ověření testu komponent (iterace 9) | ano, stojící |
-| 4 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
-| 5 | Zveřejnění (iterace 13) | není potřeba |
+| 4 | Podvozek a kalibrace snímače natočení volantu (iterace 15) | ano, stojící, průzkum ve Windows s INPA |
+| 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
+| 6 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 ### Iterace 7: Ověření na voze ve Windows
@@ -180,11 +181,44 @@ Zbývá:
 
 Bez termínu, ostatní iterace na ní nezávisí.
 
+Stav k 22. 12. 2026: na Macu s procesorem Apple Silicon ověřeno spuštění souborem `E39 Diag.command`, spojení s vozem
+a čtení chyb. Zbývá záznam dat, mazání chyb a Linux.
+
 - Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
 - Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.
 - Ověření v systému Linux.
 
 **Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze v macOS.
+
+### Iterace 15: Podvozek a kalibrace snímače natočení volantu
+
+Motivace: po opravě nefunkční kontroly trakce bylo nutné kalibrovat snímač natočení volantu, což aplikace zatím neumí.
+Vedle polohy plynového pedálu chybí i úhel natočení volantu a další data podvozku. Rozsah se zjistí ve Windows z INPA
+a souborů SGBD jednotky DSC referenčního vozu.
+
+Průzkum ve Windows:
+
+- Která jednotka a soubor SGBD obsluhuje DSC a snímač natočení volantu v referenčním voze, jaká je jejich verze.
+- Které veličiny INPA pro DSC zobrazuje, například úhel natočení volantu, otáčky kol, stáčivá rychlost, příčné zrychlení
+  a tlak v brzdovém systému.
+- Jaké úlohy SGBD a příkazy používá INPA ke kalibraci snímače, jaké jsou podmínky provedení a jak se ověří výsledek.
+- Záznam komunikace INPA s jednotkou při čtení živých dat a kalibraci jako reference pro simulátor.
+
+Rozsah:
+
+- Živá data DSC: úhel natočení volantu a další veličiny zjištěné průzkumem, včetně grafů.
+- Kalibrace snímače natočení volantu s průvodcem: kontrola podmínek, postup krok za krokem, kontrolní čtení úhlu a chyb DSC.
+- Doplnění simulátoru o jednotku DSC.
+
+Bezpečnostní pravidla:
+
+- Kalibrace používá pouze příkazy z pevného seznamu, ověřené proti EDIABAS pro konkrétní verzi jednotky.
+- Podmínky provedení: stojící vozidlo, vypnutý motor nebo podmínky předepsané jednotkou, kola a volant v přímém směru,
+  potvrzení uživatelem. Před kalibrací se uloží chyby DSC.
+- Žádné jiné zápisy do jednotky DSC, žádné ovládání ventilů ani čerpadla brzdového systému.
+
+**Kritérium dokončení:** úhel natočení volantu odpovídá INPA, po kalibraci ukazuje přímý směr přibližně 0° a kontrolka
+DSC nesvítí.
 
 ## Rizika
 
@@ -195,3 +229,4 @@ Bez termínu, ostatní iterace na ní nezávisí.
 | Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 10 |
 | Nechtěný pohyb nebo trvalé sepnutí komponenty při testu | pevný seznam příkazů, časové omezení, ukončení diagnostiky |
 | Nestabilita při vyšší přenosové rychlosti | zachování režimu 9600 Bd jako výchozího |
+| Chybná kalibrace snímače natočení volantu ovlivní funkci DSC | pevný seznam příkazů, kontrola podmínek, kontrolní čtení |
