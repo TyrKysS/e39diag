@@ -232,11 +232,12 @@ def create_app(session: Session) -> FastAPI:
     def engine_health(recording: str | None = None):
         """The last minutes of live values, or a recording when one is named."""
         if recording is None:
-            return health.evaluate(health.from_samples(session.samples_since(0)[1]), live=True)
+            return {"checks": health.evaluate(health.from_samples(session.samples_since(0)[1]), live=True), "curve": []}
         known = {f.name: f for f in session.recordings.glob("*.csv")}
         if recording not in known:
             raise HTTPException(404, "no such recording")
-        return health.evaluate(health.read_recording(known[recording], session.defs))
+        rows = health.read_recording(known[recording], session.defs)
+        return {"checks": health.evaluate(rows), "curve": health.curve(rows)}
 
     app.mount("/", Pages(directory=STATIC, html=True))
     return app

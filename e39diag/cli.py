@@ -220,6 +220,7 @@ def cmd_faults(args: argparse.Namespace) -> int:
 def cmd_app(args: argparse.Namespace) -> int:
     import uvicorn
 
+    from .awake import keep_awake
     from .web import create_app
 
     url = f"http://127.0.0.1:{args.http_port}"
@@ -227,8 +228,9 @@ def cmd_app(args: argparse.Namespace) -> int:
     print(f"e39diag is running at {url}  (Ctrl+C to stop)")
     if not args.no_browser:
         threading.Timer(1.0, webbrowser.open, [url]).start()
-    uvicorn.run(app, host="127.0.0.1", port=args.http_port, log_level="warning",
-                timeout_graceful_shutdown=2)
+    with keep_awake():
+        uvicorn.run(app, host="127.0.0.1", port=args.http_port, log_level="warning",
+                    timeout_graceful_shutdown=2)
     return 0
 
 

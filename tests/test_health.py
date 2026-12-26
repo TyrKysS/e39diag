@@ -1,5 +1,7 @@
 """Engine health: every check needs its condition, and a recording gives the same result as live values."""
 
+import math
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -36,8 +38,8 @@ def judge(rows, live=False):
 
 def test_a_healthy_engine():
     off, crank = IDLE | {"dzmNmit": 0, "anmKDF": 0}, IDLE | {"dzmNmit": 240, "anmKDF": 280}
-    r = judge(drive((2, off), (1, crank), (10, IDLE), (8, PULL), (5, IDLE)))
-    assert {k: x["state"] for k, x in r.items()} == dict.fromkeys(r, "ok") and len(r) == 6
+    r = judge(drive((2, off), (1, crank), (10, IDLE), (8, PULL), (5, IDLE), (400, PULL)))
+    assert {k: x["state"] for k, x in r.items()} == dict.fromkeys(r, "ok") and len(r) == 7
     assert (r["rail_start"]["value"], r["rail_idle"]["value"], r["rail_full"]["value"]) == (280, 290, 1340)
     assert (r["boost"]["value"], r["feed"]["value"], r["cylinders"]["cylinders"]) == (-50, 4.0, [0.5] * 6)
 
@@ -95,9 +97,49 @@ def test_a_start_that_fails_counts_too():
     assert (r["state"], r["value"]) == ("bad", 90)
 
 
+def warm_up(level, minutes, start=10, tau=240, speed=60, before=5):
+    """A drive from a cold start: the temperature nears its level, with small swings."""
+    rows = drive((before, IDLE | {"dzmNmit": 0, "anmWTF": start}))
+    for i in range(int(minutes * 60)):
+        temp = level - (level - start) * math.exp(-i / tau) + 0.8 * math.sin(i / 40)
+        rows.append((before + i, PULL | {"anmWTF": temp, "fgmFGAKT": speed}))
+    return rows
+
+
+@pytest.mark.parametrize("level, state", [(89, "ok"), (72, "bad")])
+def test_settled_temperature(level, state):
+    r = judge(warm_up(level, 35))["coolant"]
+    assert r["state"] == state and r["value"] == pytest.approx(level, abs=1)
+    assert r["warmup"]["from"] == pytest.approx(10, abs=1) and 11 < r["warmup"]["minutes"] < 17
+
+
+@pytest.mark.parametrize("rows, reason", [
+    (warm_up(89, 6), "condition"),  # too short
+    (warm_up(89, 30, tau=2400), "condition"),  # warms up slowly, never settles
+    (warm_up(70, 35, speed=0), "condition"),  # only idling
+    ([(t, PULL | {"anmWTF": 60 + t / 100}) for t in range(400)], "rising"),
+])
+def test_no_verdict_on_the_thermostat(rows, reason):
+    r = judge(rows)["coolant"]
+    assert (r["state"], r["reason"], r["warmup"]) == ("unmeasured", reason, None)
+
+
+def test_warm_up_is_timed_only_from_a_cold_start():
+    for rows in (warm_up(89, 35, start=60), warm_up(89, 35, before=0)):  # warm engine; already running
+        r = judge(rows)["coolant"]
+        assert (r["state"], r["warmup"]) == ("ok", None)
+
+
+def test_curve_starts_with_the_engine():
+    points = health.curve(warm_up(89, 10))
+    assert points[0]["t"] == 0 and points[0]["v"]["anmWTF"] == pytest.approx(10, abs=1)
+    assert points[-1]["t"] == pytest.approx(599, abs=2) and len(points) <= 301
+    assert health.curve(drive((5, IDLE | {"dzmNmit": 0}))) == []
+
+
 def test_a_drive_is_not_judged_live():
     r = judge(drive((8, PULL)), live=True)
-    assert r["rail_full"]["reason"] == r["boost"]["reason"] == "recording"
+    assert r["rail_full"]["reason"] == r["boost"]["reason"] == r["coolant"]["reason"] == "recording"
 
 
 def test_live_values_that_are_no_longer_read_are_dropped():
@@ -118,7 +160,7 @@ def test_a_recording_gives_the_same_result(tmp_path, lang):
 
 
 def test_the_simulated_drive_is_healthy():
-    rows = [(i * 0.33, engine(i * 0.33)) for i in range(400)]
+    rows = [(i * 0.33, engine(i * 0.33)) for i in range(2400)]
     r = judge(rows)
     assert {k: x["state"] for k, x in r.items()} == dict.fromkeys(r, "ok"), r
 
@@ -127,7 +169,7 @@ def test_api(tmp_path):
     s = Session(DEFS, lambda: SimTransport(SimDde(defs=DEFS), delay=0.005), tmp_path, simulated=True)
     with TestClient(create_app(s)) as c:
         assert c.get("/api/definitions").json()["health"] == health.CHANNELS
-        assert len(c.get("/api/health").json()) == 6
+        assert len(c.get("/api/health").json()["checks"]) == 7
         (tmp_path / "empty.csv").write_text("", encoding="utf-8")
-        assert {x["reason"] for x in c.get("/api/health?recording=empty.csv").json()} == {"missing"}
+        assert {x["reason"] for x in c.get("/api/health?recording=empty.csv").json()["checks"]} == {"missing"}
         assert c.get("/api/health?recording=../x.csv").status_code == 404

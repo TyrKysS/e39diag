@@ -15,8 +15,9 @@ from .defs import Definitions
 
 RPM, RAIL, RAIL_SET, FEED = "dzmNmit", "anmKDF", "zumPQsoll", "anmVDF"
 BOOST, BOOST_SET, PEDAL, SPEED, COOLANT = "ldmP_Llin", "ldmP_Lsoll", "mrmPWGfi", "fgmFGAKT", "anmWTF"
+OUTSIDE = "camT_UMG"
 CYLINDERS = [f"dzmzMk{i}" for i in range(1, 7)]
-CHANNELS = [RPM, RAIL, RAIL_SET, BOOST, BOOST_SET, FEED, PEDAL, SPEED, COOLANT, *CYLINDERS]
+CHANNELS = [RPM, RAIL, RAIL_SET, BOOST, BOOST_SET, FEED, PEDAL, SPEED, COOLANT, OUTSIDE, *CYLINDERS]
 
 RUNNING = 500  # rpm; the starter alone turns the engine at 200 to 300
 IDLE = (600, 950)  # rpm
@@ -28,6 +29,10 @@ STEADY = 100.0  # mbar; the boost setpoint may move this much within STEADY_TIME
 STEADY_TIME = 1.5
 MAX_GAP = 2.0  # seconds without a reading before a stretch ends
 MAX_AGE = 5.0  # seconds a live value stays valid; the slow ones are not read on every cycle
+COLD = 40.0  # °C; a warm-up is timed only when it began at or below this
+SETTLED = 300.0  # seconds of readings needed after the temperature has settled
+SETTLED_BAND = 2.0  # °C
+DRIVING = 1 / 3  # share of the settled time the car has to move; idling alone may never warm a diesel up
 LONG_START = 2.0  # seconds of cranking seen before a low pressure counts as a fault
 
 Row = tuple[float, dict]  # time, every value known at that time
@@ -155,6 +160,59 @@ def _boost(rows: list[Row]) -> dict:
     return _result("boost", "mbar", (-100, 100), middles, max(middles, key=abs, default=None))
 
 
+def _thin(rows: list[Row], step: float) -> list[Row]:
+    out: list[Row] = []
+    for r in rows:
+        if not out or r[0] - out[-1][0] >= step:
+            out.append(r)
+    return out
+
+
+def _warmup(rows: list[Row]) -> tuple[list[Row], bool]:
+    """Rows with the engine running, and whether the recording began before it was started."""
+    known = [r for r in rows if r[1].get(RPM) is not None]
+    running = [r for r in known if r[1][RPM] > RUNNING and r[1].get(COOLANT) is not None]
+    return running, bool(running) and known[0][1][RPM] == 0
+
+
+def _coolant(rows: list[Row]) -> dict:
+    """The temperature the engine settles at during a drive.
+
+    Forums give 87 to 92 °C for a healthy M57; 85 allows for the word "about". Only a lower
+    temperature is judged: it points to a thermostat that does not close.
+    """
+    running, started = _warmup(rows)
+    running = _thin(running, 5)
+    limits, more = (85, None), {"warmup": None}
+    for i, (t, v) in enumerate(running):
+        rest = running[i:]
+        if rest[-1][0] - t < SETTLED:
+            break
+        temps = [w[COOLANT] for _, w in rest]
+        if v[COOLANT] < median(temps) - SETTLED_BAND:
+            continue  # still warming up
+        if sum((w.get(SPEED) or 0) > 10 for _, w in rest) < DRIVING * len(rest):
+            break
+        third = len(temps) // 3
+        if median(temps) < limits[0] and median(temps[-third:]) - median(temps[:third]) > SETTLED_BAND:
+            return _result("coolant", "°C", limits, reason="rising", **more)
+        first = running[0]
+        if started and first[1][COOLANT] <= COLD:
+            more["warmup"] = {"from": round(first[1][COOLANT], 1), "minutes": round((t - first[0]) / 60, 1)}
+        return _result("coolant", "°C", limits, temps, **more)
+    return _result("coolant", "°C", limits, **more)
+
+
+def curve(rows: list[Row]) -> list[dict]:
+    """Coolant and outside temperature and road speed since the engine was started, for the charts."""
+    running, _ = _warmup(rows)
+    if not running:
+        return []
+    start = running[0][0]
+    return [{"t": round(t - start, 1), "v": {n: v.get(n) for n in (COOLANT, SPEED, OUTSIDE)}}
+            for t, v in _thin([r for r in rows if r[0] >= start], 2)]
+
+
 # check -> the values it needs, whether it takes a drive
 CHECKS: list[tuple[Callable[[list[Row]], dict], list[str], bool]] = [
     (_cylinders, [RPM, PEDAL, SPEED, COOLANT, *CYLINDERS], False),
@@ -163,6 +221,7 @@ CHECKS: list[tuple[Callable[[list[Row]], dict], list[str], bool]] = [
     (_rail_idle, [RPM, PEDAL, SPEED, RAIL], False),
     (_rail_full, [PEDAL, SPEED, RAIL, RAIL_SET], True),
     (_boost, [RPM, PEDAL, SPEED, BOOST, BOOST_SET], True),
+    (_coolant, [RPM, SPEED, COOLANT], True),
 ]
 
 

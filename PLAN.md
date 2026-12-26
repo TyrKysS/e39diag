@@ -85,8 +85,8 @@ zařízení USB.
 | Pořadí | Práce | Vůz |
 |---|---|---|
 | 1 | Zdraví motoru (iterace 17), hotovo v simulátoru | ověření při jízdě v iteraci 7 |
-| 2 | Průběh ohřevu motoru (iterace 19) | ověření při jízdě v iteraci 7 |
-| 3 | Aktualizace iterace 7 a zkušební jízda, ověří i iterace 17 a 19 | ano, včetně jízdy |
+| 2 | Průběh ohřevu motoru (iterace 19), hotovo v simulátoru | ověření při jízdě v iteraci 7 |
+| 3 | Zkušební jízda (iterace 7), ověří i iterace 17 a 19 | ano, včetně jízdy |
 | 4 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
 | 5 | Rychlost živých dat (iterace 11) | ano, stojící |
 | 6 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
@@ -94,25 +94,37 @@ zařízení USB.
 | 8 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
-Vývoj nyní probíhá pouze na Macu. Iterace 17 a 19 nevyžadují Windows, INPA ani EDIABAS, definice všech potřebných veličin
-jsou v `data/private/`. Windows s INPA vyžaduje jen srovnání hodnot v iteraci 7 a iterace 15.
+Aplikace je určena pro Windows, macOS a Linux a každá iterace má fungovat ve všech třech systémech. Vývoj a měření mohou
+probíhat v kterémkoli z nich, stačí složka `data/private/`. Windows s INPA vyžaduje jen iterace 15.
 
-### Iterace 7: Ověření na voze ve Windows
+### Iterace 7: Zkušební jízda a měření na voze
+
+Lze provést v kterémkoli podporovaném systému a ověří zároveň iterace 17 a 19. Srovnání živých dat s INPA vyžaduje Windows a přesunulo se do iterace 15.
 
 Hotovo:
 
-- Mazání chyb po jednotlivých jednotkách s kontrolním čtením, 20. 12. 2026, 7 jednotek.
-- Automatické ukládání průběhu komunikace do `logs/comm/` při čtení a mazání chyb, ověřeno v simulátoru.
+- Mazání chyb po jednotlivých jednotkách s kontrolním čtením, 20. 12. 2026, 7 jednotek, ve Windows.
+- Automatické ukládání průběhu komunikace do `logs/comm/` při čtení a mazání chyb.
 
-Zbývá:
+Postup, vůz se studeným motorem:
 
-- Příčina poškozených dotazů: při čtení celého vozu bývá chybný první bajt dotazu nebo chybí odpověď. Opakování dotazu
-  závadu překrývá, příčina není známa.
-- Načtení celého vozu před jízdou a po ní, záznam dat za jízdy.
-- Korekce po válcích se zahřátým motorem.
-- Srovnání živých dat s INPA při volnoběhu a zvýšených otáčkách.
+1. Zapnout zapalování, na kartě *Chyby* načíst celý vůz.
+2. Otevřít kartu *Zdraví motoru* a stisknout *Nahrávat*. Asi po 10 sekundách nastartovat.
+3. Jet alespoň 30 minut, z toho nejméně 5 minut po ustálení teploty. Aplikaci obsluhuje spolujezdec, víko počítače zůstává otevřené.
+4. Na zahřátém motoru zařadit úsek s plným plynem alespoň 5 sekund a úsek s ustáleným středním zatížením, podle provozu a předpisů.
+5. Zastavit, při volnoběhu spustit test válců a počkat alespoň 30 sekund. Test ukončit a zastavit záznam.
+6. Vypnout motor, zapnout zapalování, znovu načíst celý vůz a obě čtení porovnat.
+7. Na kartě *Zdraví motoru* zvolit záznam a výsledky porovnat s hodnotami na kartě *Záznamy*.
 
-**Kritérium dokončení:** čtení, záznam i mazání chyb fungují na voze ve Windows včetně záznamu za jízdy, odchylky od INPA jsou
+Po jízdě vyhodnotit:
+
+- Úplnost záznamu. Použitý systém se zapíše do stavu testování v README, v macOS jde o první ověření živých dat s běžícím
+  motorem a záznamu.
+- Zbývající body iterací 17 a 19.
+- Příčinu poškozených dotazů: při čtení celého vozu bývá chybný první bajt dotazu nebo chybí odpověď. Opakování dotazu
+  závadu překrývá, příčina není známa. Podkladem jsou soubory v `logs/comm/`.
+
+**Kritérium dokončení:** záznam za jízdy je úplný, čtení před jízdou a po ní se podaří a výsledky iterací 17 a 19 jsou
 zdokumentovány.
 
 ### Iterace 9: Test komponent
@@ -249,6 +261,9 @@ i tlačítko DSC reagovaly, směr otáčení volantu na displeji odpovídal skut
 - Závada se hlásí až po dvou neúspěšných čteních za sebou a staré hodnoty se přestanou zobrazovat.
 - Spínač brzdového pedálu hlásí 1 při uvolněném pedálu, aplikace jeho stav obrací.
 
+Srovnání živých dat motoru s INPA při volnoběhu a zvýšených otáčkách se provede při stejném připojení k INPA,
+přesunuto z iterace 7.
+
 Zbývá ověřit na voze: návrat na kartu po několika minutách, chod s běžícím motorem, shodu hodnot s INPA
 a obnovovací frekvenci.
 
@@ -326,6 +341,16 @@ Motivace: při čtení 22. 12. 2026 měl vůz aktivní chybu přídavného topen
 - Vyhodnocení ustálené teploty. Podle fór má být u zahřátého motoru přibližně 87 až 92 °C, mez se upřesní měřením.
 - Trvale nižší teplota za jízdy se označí jako možná závada termostatu.
 - Vyhodnocení ze záznamu, protože ohřev trvá déle než pětiminutová historie grafů.
+
+Hotovo, ověřeno v simulátoru a na smyšlených záznamech 26. 12. 2026:
+
+- Karta *Zdraví motoru* u zvoleného záznamu zobrazí grafy teploty chladicí kapaliny, rychlosti a venkovní teploty od startu
+  a dobu ohřevu. Doba se uvádí jen při startu zachyceném v záznamu s teplotou nejvýše 40 °C.
+- Sedmá kontrola posuzuje ustálenou teplotu. Za závadu považuje medián pod 85 °C, vyšší teplota se neposuzuje.
+- Podmínky jsou vlastní volba: alespoň 5 minut po ustálení a vůz v pohybu alespoň třetinu této doby. Pokud teplota na konci
+  ještě stoupá, výsledek se neuvádí.
+
+Zbývá ověřit na voze: zda jednotka posílá venkovní teplotu (`camT_UMG`), a podle jízdy upřesnit mez 85 °C.
 
 **Kritérium dokončení:** záznam jízdy se studeným startem ukáže dobu ohřevu a ustálenou teplotu.
 

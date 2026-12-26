@@ -19,7 +19,8 @@ rok výroby 2002, 142 kW, manuální převodovka.
 - **Živá data:** přibližně 160 měřených veličin, grafy skutečných a požadovaných hodnot plnicího tlaku, tlaku v railu
   a hmotnosti nasávaného vzduchu.
 - **Korekce vstřikovaného množství** pro jednotlivé válce.
-- **Zdraví motoru:** porovnání tlaků a korekcí vstřiku s orientačními mezemi, z živých dat i ze záznamu jízdy.
+- **Zdraví motoru:** porovnání tlaků a korekcí vstřiku s orientačními mezemi, z živých dat i ze záznamu jízdy,
+  průběh ohřevu motoru a kontrola termostatu.
 - **Živá data podvozku:** úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd
   a stav spínačů.
 - **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
@@ -105,6 +106,10 @@ z živých dat, hodnoty z jízdy ze záznamu:
 3. Při jízdě zařadit úsek s plným plynem. Aplikaci obsluhuje spolujezdec.
 4. Zastavit záznam a zvolit ho na kartě jako zdroj dat.
 
+U záznamu se zobrazí také průběh ohřevu motoru. Pro dobu ohřevu a kontrolu termostatu musí záznam začít před startem studeného
+motoru a pokračovat za jízdy alespoň 5 minut po ustálení teploty. Ustálená teplota pod 85 °C se označí jako možná závada
+termostatu. Spuštěná aplikace brání uspání počítače při nečinnosti, víko ale musí zůstat otevřené.
+
 ### Podvozek
 
 Karta *Podvozek* zobrazuje živá data jednotky DSC a snímače natočení volantu. Podporovány jsou verze `DSC57`
@@ -172,7 +177,7 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
 | Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
-| Zdraví motoru | ověřeno v simulátoru, na voze neověřeno |
+| Zdraví motoru a průběh ohřevu | ověřeno v simulátoru, na voze neověřeno |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Test komponent | ověřeno na voze kromě klimatizace, příkazy odpovídají EDIABAS |
@@ -200,17 +205,17 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 
 | Iterace | Obsah |
 |---|---|
-| 7 | záznam za jízdy, spolehlivost komunikace, srovnání s INPA |
+| 7 | zkušební jízda, spolehlivost komunikace |
 | 9 | ověření testu komponent na voze |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
 | 12 | porovnání záznamů |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
-| 15 | srovnání živých dat podvozku s INPA, kalibrace snímače natočení volantu |
+| 15 | srovnání živých dat motoru a podvozku s INPA, kalibrace snímače natočení volantu |
 | 17 | zdraví motoru: ověření na voze při zkušební jízdě |
 | 18 | živá data klimatizace a topení |
-| 19 | průběh ohřevu motoru, kontrola termostatu |
+| 19 | průběh ohřevu motoru: ověření na voze při zkušební jízdě |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 
@@ -233,6 +238,7 @@ uv run pytest
 | `chassis.py` | živá data DSC a snímače natočení volantu |
 | `health.py` | zdraví motoru, vyhodnocení živých dat a záznamů |
 | `compare.py` | porovnání dvou čtení vozu |
+| `awake.py` | ochrana proti uspání počítače při běhu aplikace |
 | `report.py` | diagnostický protokol |
 | `sim.py` | simulátor vozu |
 

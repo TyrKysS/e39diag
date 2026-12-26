@@ -120,7 +120,7 @@ def engine(t: float) -> dict[str, float]:
         "zumPQsoll": 290 + 10.6 * pedal, "anmVDF": 4.0 - 0.002 * load,
         "anmKDF": (288 + 10.5 * load + 6 * math.sin(t * 7)) * ramp(t, START_AT, 0.8),
         "armM_Lsoll": 340 + 5 * pedal, "armM_List": 420 + 4.6 * load + 4 * math.sin(t * 4),
-        "anmWTF": 88 - 70 * math.exp(-t / 60), "anmLTF": 24,
+        "anmWTF": 88 - 70 * math.exp(-t / 60), "anmLTF": 24, "camT_UMG": 8,
         "anmUBT": 14.1 + 0.05 * math.sin(t), "fgmFGAKT": load, "fbmBSTZ_UB": 1234.5,
     }
     for i, base in enumerate((0.4, -0.7, 0.2, 1.6, -1.1, -0.4), start=1):

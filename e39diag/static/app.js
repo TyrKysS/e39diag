@@ -106,7 +106,9 @@ function drawCylinders() {
 
 // ---- Engine health
 
-let health = [], healthError = "", healthAsked = 0;
+const warmCharts = new ChartGroup($("warm-charts"));
+const WARMUP = ["anmWTF", "fgmFGAKT", "camT_UMG"];
+let health = [], curve = [], healthError = "", healthAsked = 0;
 
 async function loadHealthSources() {
   const list = await (await api("GET", "recordings")).json().catch(() => []), select = $("health-source"), keep = select.value;
@@ -122,11 +124,13 @@ async function loadHealth() {
   try {
     const result = await (await api("GET", source ? `health?recording=${encodeURIComponent(source)}` : "health")).json();
     if (source !== $("health-source").value) return; // another source was chosen meanwhile
-    health = result;
+    health = result.checks;
+    curve = result.curve;
     healthError = "";
   } catch (e) {
     if (source !== $("health-source").value) return;
     health = [];
+    curve = [];
     healthError = `${T.healthFail}: ${e.message}`;
   }
   drawHealth();
@@ -149,7 +153,26 @@ function drawHealth() {
   $("health-note").textContent = healthError;
   $("health-note").classList.toggle("bad", !!healthError);
   $("health-list").replaceChildren(...health.map(healthItem));
+  drawWarmup();
 }
+
+function drawWarmup() {
+  const shown = WARMUP.filter(n => curve.some(p => p.v[n] != null)), warm = health.find(h => h.key === "coolant")?.warmup;
+  $("warmup").hidden = !shown.includes("anmWTF");
+  warmCharts.clear();
+  if ($("warmup").hidden) return;
+  $("warm-note").textContent = warm ? T.warmTime(format(warm.from, "°C"), format(warm.minutes, "min")) : T.warmNoTime;
+  for (const n of shown) {
+    const m = byName.get(n), points = curve.map(p => [p.t, p.v[n]]);
+    warmCharts.add({
+      title: m.label[lang], unit: m.unit[lang], locale: locale(), format: v => format(v, m.unit.en),
+      range: n === "anmWTF" ? [0, 100] : n === "fgmFGAKT" ? [0, 50] : [0, 20],
+      series: [{ points: () => points }], window: () => [0, Math.max(1, curve.at(-1).t)], timeLabel: minutes,
+    });
+  }
+}
+
+const minutes = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 // live values are judged again every two seconds, a recording does not change
 function refreshHealth() {
@@ -535,7 +558,7 @@ function drawRecording() {
       title: c.title, unit: c.unit, locale: locale(), format: v => format(v, c.unit),
       series: [{ points: () => c.points }],
       window: () => [0, recording.end],
-      timeLabel: t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`,
+      timeLabel: minutes,
     });
   }
 }
