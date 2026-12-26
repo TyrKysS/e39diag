@@ -18,7 +18,6 @@ from .chassis import CHANNELS as CHASSIS
 from .compare import compare
 from .components import COMPONENTS
 from .modules import CLEAR_VARIANTS
-from .sgbd import SgbdError
 from .session import CYLINDERS, DEFAULT_CHANNELS, ERRORS, Session
 
 STATIC = Path(__file__).parent / "static"
@@ -141,7 +140,7 @@ def create_app(session: Session) -> FastAPI:
     def scan():
         try:
             return session.scan()
-        except (*ERRORS, SgbdError, TimeoutError) as e:
+        except (*ERRORS, TimeoutError) as e:
             raise HTTPException(503, str(e) or "the car did not answer in time") from e
 
     @app.post("/api/clear", dependencies=[Depends(from_app)])
@@ -151,7 +150,7 @@ def create_app(session: Session) -> FastAPI:
             return session.clear_faults([int(u, 16) for u in body.units])
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-        except (*ERRORS, SgbdError, TimeoutError) as e:
+        except (*ERRORS, TimeoutError) as e:
             raise HTTPException(503, str(e) or "the car did not answer in time") from e
 
     @app.get("/api/scan")

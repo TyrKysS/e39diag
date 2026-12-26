@@ -1,4 +1,4 @@
-"""Command line: e39diag app | live | faults | extract | ports | probe"""
+"""Command line: e39diag app | live | faults | ports | probe"""
 
 from __future__ import annotations
 
@@ -13,12 +13,10 @@ from pathlib import Path
 
 from . import defs as defs_mod
 from .log import CommLog
-from .sgbd import SgbdError
 from .probe import Attempt, describe_ident, run_probe
 
 LOG_DIR = Path("logs")
 RECORDINGS = LOG_DIR / "recordings"
-DEFAULT_PRG = Path("C:/EDIABAS/Ecu/D40M57A1.prg")
 
 
 def cmd_ports(args: argparse.Namespace) -> int:
@@ -118,22 +116,6 @@ def _wait_connected(session, seconds: float = 8) -> bool:
     if session.state != "connected":
         print(f"No connection to the DDE: {session.error}")
     return session.state == "connected"
-
-
-def cmd_extract(args: argparse.Namespace) -> int:
-    from . import modules
-    from .sgbd import extract
-
-    out = defs_mod.PRIVATE_DIR / "dde.json"
-    try:
-        d = extract(args.sgbd, out)
-    except (OSError, SgbdError) as e:
-        print(f"Cannot read {args.sgbd}: {e}")
-        return 1
-    print(f"{len(d['measurements'])} values and {len(d['faults'])} faults written to {out}")
-    n = modules.copy_files(args.sgbd.parent)
-    print(f"{n} files for the other control units copied to {modules.SGBD_DIR}")
-    return 0
 
 
 def cmd_live(args: argparse.Namespace) -> int:
@@ -262,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.set_defaults(func=cmd_app)
 
     sp = sub.add_parser("live", parents=[car, lang], help="live values in the terminal")
-    sp.add_argument("names", nargs="*", help="SGBD names, e.g. dzmNmit anmWTF")
+    sp.add_argument("names", nargs="*", help="names of the values, e.g. dzmNmit anmWTF")
     sp.add_argument("--csv", action="store_true", help="also record to logs/recordings")
     sp.set_defaults(func=cmd_live)
 
@@ -271,19 +253,11 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--detail", action="store_true", help="also show raw details of each fault")
     sp.set_defaults(func=cmd_faults)
 
-    sp = sub.add_parser("extract", help="read values and fault texts from the BMW SGBD file")
-    sp.add_argument("--sgbd", type=Path, default=DEFAULT_PRG)
-    sp.set_defaults(func=cmd_extract)
-
     args = p.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    try:
-        return args.func(args)
-    except SgbdError as e:
-        print(e)
-        return 2
+    return args.func(args)
 
 
 if __name__ == "__main__":

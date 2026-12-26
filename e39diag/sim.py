@@ -42,7 +42,7 @@ MODULES = {
     0x00: {"00": "86 92 21 52 21 05 22 e9 36 02 03 24", "00 00": "86 92 21 52 21 05 22 e9 36 02 03 24", "04 00": "00",
            "08 00": "00 00 03" + " 00" * 29},  # coded as an E39 Touring
     0x60: {"00": "00 24 01 7f 2c 23 00 25 3f 03 2b 60 00"},  # answers, but not to fault requests
-    0x57: {"00": "06 76 02 32 04 01 30 60 33 02 02 04", "04 00": "00"},
+    0x57: {"00": "06 76 02 32 04 01 30 60 33 02 02 04", "04 01": "00"},
 }
 T0 = time.monotonic()
 
@@ -58,7 +58,7 @@ def chassis(t: float) -> dict[str, float]:
 
 
 def chassis_reply(addr: int, data: bytes) -> str | None:
-    """Replies laid out the way BMW's status jobs read them."""
+    """Replies laid out the way decode.py reads them."""
     if (addr, data) not in ((0x56, b"\x0b\x00"), (0x56, b"\x0b\x01"), (0x56, b"\x0b\x02"), (0x57, b"\x1b\x01")):
         return None
     c = chassis(time.monotonic() - T0)
@@ -92,7 +92,7 @@ def heating(t: float) -> dict[str, float]:
 
 
 def heating_reply(data: bytes) -> str | None:
-    """Laid out the way BMW's status jobs of IHKA39_5 read it."""
+    """Laid out the way decode.py reads it."""
     h = heating(time.monotonic() - T0)
     byte = lambda v: min(255, max(0, round(v)))  # noqa: E731
     core, room, out = (lambda c: byte((c - 5) * 2)), (lambda c: byte((c - 10) * 6)), (lambda c: byte((c + 45) * 3))

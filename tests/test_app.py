@@ -1,14 +1,13 @@
 """Definitions, DDE reading, the background session and the web API. No BMW data needed."""
 
-import struct
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
-from e39diag import modules, sgbd
+from e39diag import modules
 from e39diag.dde import Dde, Fault, is_supported
-from e39diag.defs import Definitions
+from e39diag.defs import Definitions, FaultDef, Measurement
 from e39diag.kwp import KwpTimeout
 from e39diag.log import CommLog
 from e39diag.session import Session
@@ -16,17 +15,14 @@ from e39diag.sim import SimDde, SimTransport
 from e39diag.transport import explain_open_error
 from e39diag.web import create_app
 
-RAW = {
-    "source": "TEST",
-    "measurements": [
-        {"name": n, "addr": a, "signed": s, "factor": f, "offset": o, "unit": u, "de": n}
-        for n, a, s, f, o, u in [
-            ("dzmNmit", 1, False, 1, 0, "1/min"), ("anmWTF", 2, False, 0.1, -273.14, "Grad C"),
-            ("dzmzMk2", 3, True, 0.01, 0, "mm^3"), ("mrmKM_akt", 4, False, 10, 0, "km")]
-    ],
-    "faults": {"3505": {"de": "Teil", "causes": [None] * 7 + ["Grund"]}},
-}
-DEFS = Definitions.build(RAW, {("c", "Grund"): ("Reason", "Důvod")})
+def measured(name, addr, unit, signed=False, factor=1.0, offset=0.0):
+    return Measurement(name, addr, signed, factor, offset, dict(zip(("en", "cs"), unit)), {"en": name, "cs": name})
+
+
+DEFS = Definitions({m.name: m for m in (
+    measured("dzmNmit", 1, ("rpm", "ot/min")), measured("anmWTF", 2, ("°C", "°C"), factor=0.1, offset=-273.14),
+    measured("dzmzMk2", 3, ("mm³", "mm³"), signed=True, factor=0.01), measured("mrmKM_akt", 4, ("km", "km"), factor=10))},
+    {"3505": FaultDef("3505", {"en": "Part", "cs": "Díl"}, [None] * 7 + [{"en": "Reason", "cs": "Důvod"}])})
 APP = {"X-E39diag": "1"}
 
 
@@ -72,18 +68,6 @@ def test_dde_ignores_requests_without_byte_gap():
     t = SimTransport(SimDde(defs=DEFS))
     t.write(bytes.fromhex("b812f1021a80c3"))
     assert t.read(1, 0.1) == b""
-
-
-def test_sgbd_tables():
-    cells = b"NAME\0TEXT\0A\0gr\xfcn\0"
-    body = cells + struct.pack("<I", 1) + b"tab".ljust(0x40, b"\0") + struct.pack("<4I", 0xA0, 0, 2, 1)
-    head = bytearray(0xA0)
-    head[:15] = b"@EDIABAS OBJECT"
-    struct.pack_into("<I", head, 0x84, 0xA0 + len(cells))
-    raw = bytes(head) + bytes(b ^ 0xF7 for b in body)
-    assert sgbd.read_tables(raw) == {"TAB": [{"NAME": "A", "TEXT": "grün"}]}
-    with pytest.raises(sgbd.SgbdError):
-        sgbd.read_tables(b"something else")
 
 
 def test_session_reconnects_after_the_link_drops(tmp_path, monkeypatch):
@@ -138,7 +122,7 @@ def test_browser_does_not_keep_an_old_page(tmp_path):
 
 
 def test_whole_car_scan_is_saved_and_shown_again(tmp_path, monkeypatch):
-    def scan(t, defs, texts, folder=None, progress=None, only=None):
+    def scan(t, defs, progress=None, only=None):
         return [modules.Report(modules.Module(0x80, "Cluster", "Budíky"), "ok", "KOMBI39C")]
     monkeypatch.setattr(modules, "scan", scan)
     with TestClient(create_app(make_session(tmp_path))) as c:
@@ -181,7 +165,7 @@ def test_one_missed_reply_is_repeated():
 
 
 def fake_scan(calls, versions=modules.CLEAR_VARIANTS):
-    def scan(t, defs, texts, folder=None, progress=None, only=None):
+    def scan(t, defs, progress=None, only=None):
         calls.append(only)
         out = []
         for m in modules.MODULES:

@@ -1,6 +1,6 @@
 """Compares the app's own decoding with BMW's programs, over the same replies.
 
-    uv run python tools/compare_bmw.py            every part that has its own decoding
+    uv run python tools/compare_bmw.py            every part
     uv run python tools/compare_bmw.py --cases    only count the cases and check BMW's side
 
 For development only, on a computer that has the BMW files in data/private/. No car is
@@ -21,11 +21,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterator
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 
-from e39diag import chassis, defs as defs_mod, ds2, kwp, modules  # noqa: E402
-from e39diag.best2 import Best2Error, Interpreter, NoAnswer, Program  # noqa: E402
-from e39diag.defs import Definitions  # noqa: E402
+import bmw  # noqa: E402
+import sgbd  # noqa: E402
+from best2 import Best2Error, Interpreter, Program  # noqa: E402
+from e39diag import chassis, decode, defs as defs_mod, ds2, kwp, modules  # noqa: E402
+from e39diag.modules import NoAnswer  # noqa: E402
 
 SCANS = Path(__file__).resolve().parent.parent / "logs" / "scans"
 SHOWN = 5  # differences printed for one part
@@ -41,7 +43,7 @@ class Unit:
 
 
 UNITS = [
-    Unit(kwp.DDE, "DDE40KW0", "", 26),
+    Unit(kwp.DDE, "DDE40KW0", "", 27),
     Unit(0x56, "DSC57", "06 75 89 71 55 10 16 3c 06 01 08 03 18", 5, (("53", "02 65 95 00 02 02 84 22"),)),
     Unit(0xA4, "MRS4", "86 91 97 89 03 12 09 00 36 02 24 37", 9),
     Unit(0x80, "KOMBI39C", "f6 91 49 14 19 07 36 12 37 02 10 18 05 42", 3),
@@ -167,6 +169,14 @@ class ReplayLink(modules.CarLink):
         super().__init__(None, addr)
         self.answer = answer
 
+    def set_parameters(self, values: list[int]) -> None:
+        pass  # no line, so no times
+
+    def transmit(self, request: bytes) -> bytes:
+        if self.addr == 0xA4 and request[2] == 0x95:  # BMW's airbag program logs in first, the app never does
+            return ds2_reply(self.addr, b"")
+        return super().transmit(request)
+
     def _exchange(self, request: bytes) -> bytes:
         reply = self.answer(request)
         if reply is None:
@@ -177,13 +187,10 @@ class ReplayLink(modules.CarLink):
 
 @lru_cache(None)
 def program(name: str, suffix: str = ".prg") -> Program:
-    path = modules.find_file(modules.SGBD_DIR, name, suffix)
+    path = bmw.find_file(bmw.SGBD_DIR, name, suffix)
     if path is None:
-        raise SystemExit(f"{name}{suffix} is missing in {modules.SGBD_DIR}")
+        raise SystemExit(f"{name}{suffix} is missing in {bmw.SGBD_DIR}")
     return Program(path)
-
-
-GERMAN = modules.Texts(Definitions(), {})  # no translations, BMW's own words
 
 
 def bmw_faults(unit: Unit, answer: Answer) -> list[dict]:
@@ -194,7 +201,12 @@ def bmw_faults(unit: Unit, answer: Answer) -> list[dict]:
     status = next((s["JOB_STATUS"] for s in reversed(sets) if "JOB_STATUS" in s), "no result")
     if status != "OKAY":
         raise Best2Error(f"refused: {status}")
-    return [modules.describe_fault(s, unit.addr == kwp.DDE, GERMAN) for s in sets if "F_ORT_NR" in s]
+    faults = [bmw.describe_fault(s, unit.addr == kwp.DDE) for s in sets if "F_ORT_NR" in s]
+    for f in faults:
+        if unit.addr == kwp.DDE and "nbekannt" in f["label"]["de"]:
+            # for a code it does not know, BMW's program names the causes of another one; the app does not
+            f["notes"] = [n for n in f["notes"] if n["de"] == "sporadischer Fehler"]
+    return faults
 
 
 def bmw_variant(addr: int, ident: bytes, more: dict[bytes, bytes]) -> str:
@@ -203,7 +215,7 @@ def bmw_variant(addr: int, ident: bytes, more: dict[bytes, bytes]) -> str:
         return None if data is None else ds2_reply(addr, data)
     try:
         found = Interpreter(program(f"D_{addr:04X}", ".grp"), ReplayLink(addr, answer)).run("IDENTIFIKATION")
-    except (Best2Error, NoAnswer):
+    except (modules.UnitError, NoAnswer):
         return ""
     return str(found[0].get("VARIANTE", "")).upper() if found else ""
 
@@ -215,12 +227,12 @@ def bmw_live(key: str, data: bytes) -> dict[str, float | None]:
 
     def answer(request: bytes) -> bytes | None:
         return ds2_reply(job.addr, data if request[2:] == job.request else bytes.fromhex(unit.ident))
-    sets = Interpreter(program(unit.variant), ReplayLink(job.addr, answer)).run(job.name)
+    sets = Interpreter(program(unit.variant), ReplayLink(job.addr, answer)).run(bmw.JOBS[key])
     results = {k: v for s in sets for k, v in s.items()}
     if results.get("JOB_STATUS") != "OKAY":
         raise Best2Error(f"refused: {results.get('JOB_STATUS')}")
-    return {c.name: 1.0 - bool(results[c.result]) if c.inverted else round(float(results[c.result]), 4)
-            for c in chassis.CHANNELS.values() if c.job == key}
+    values = {c.name: float(results[bmw.RESULTS[c.name]]) for c in chassis.CHANNELS.values() if c.job == key}
+    return {n: 1.0 - bool(v) if n in bmw.INVERTED else round(v, 4) for n, v in values.items()}
 
 
 def ident_cases(unit: Unit) -> Iterator[bytes]:
@@ -249,8 +261,24 @@ def own_values() -> dict[str, defs_mod.Measurement]:
     return defs_mod.read_values()
 
 
-# Filled in as iteration 10 goes on. Each takes the same arguments as its bmw_ counterpart.
-OWN: dict[str, Callable | None] = {"values": own_values, "faults": None, "variant": None, "live": None}
+@lru_cache(None)
+def definitions() -> defs_mod.Definitions:
+    return defs_mod.load()
+
+
+def own_faults(unit: Unit, answer: Answer) -> list[dict]:
+    ask = ReplayLink(unit.addr, answer).ask
+    if unit.addr == kwp.DDE:  # BMW's program does not look at the causes in the list
+        return decode.engine_faults(ask, definitions(), listed_causes=False)
+    return decode.read_faults(unit.variant, ask, definitions())
+
+
+def own_variant(addr: int, ident: bytes, more: dict[bytes, bytes]) -> str:
+    return decode.variant(addr, ident, more.get(b"\x53", b""))
+
+
+# Each takes the same arguments as its bmw_ counterpart.
+OWN: dict[str, Callable] = {"values": own_values, "faults": own_faults, "variant": own_variant, "live": decode.live}
 
 
 # -- comparing ---------------------------------------------------------------
@@ -363,9 +391,7 @@ def check_live(key: str, own: Callable | None) -> Result:
 def check_values(sgbd: str, own: Callable | None) -> Result:
     """The list of engine values against the table in BMW's file."""
     result = Result(f"values {sgbd}", own=own is not None)
-    path = defs_mod.PRIVATE_DIR / "dde.json"
-    raw = json.loads(path.read_text(encoding="utf-8")) | {"faults": {}}
-    expected = defs_mod.Definitions.build(raw, {}).measurements
+    expected = bmw.measurements(json.loads((bmw.PRIVATE_DIR / "dde.json").read_text(encoding="utf-8")))
     result.cases = len(expected)
     if own:
         got = own()
@@ -390,14 +416,20 @@ def run(task: tuple[str, str, bool]) -> Result:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cases", action="store_true", help="only count the cases and check BMW's side")
+    parser.add_argument("--only", metavar="NAME", help="only the parts with this in their name, e.g. DSC57 or heat_io")
     parser.add_argument("--jobs", type=int, default=4, help="processes running at once (default 4)")
+    parser.add_argument("--extract", type=Path, metavar="FOLDER", help="first copy BMW's files from EDIABAS/Ecu")
     args = parser.parse_args()
-    if not modules.SGBD_DIR.is_dir():
-        raise SystemExit(f"The BMW files are missing in {modules.SGBD_DIR}.")
+    if args.extract:
+        sgbd.extract(args.extract / "D40M57A1.prg", bmw.PRIVATE_DIR / "dde.json")
+        print(f"{bmw.copy_files(args.extract)} files copied to {bmw.SGBD_DIR}")
+    if not bmw.SGBD_DIR.is_dir():
+        raise SystemExit(f"The BMW files are missing in {bmw.SGBD_DIR}, see --extract.")
     tasks = [("values", "D40M57A1")]
     tasks += [("faults", u.variant) for u in UNITS if u.record]
     tasks += [("variant", u.variant) for u in UNITS if u.addr != kwp.DDE]
     tasks += [("live", key) for key in chassis.JOBS]
+    tasks = [t for t in tasks if not args.only or args.only in t[1]]
     with ProcessPoolExecutor(args.jobs) as pool:
         results = list(pool.map(run, [(*t, args.cases) for t in tasks]))
     for r in results:

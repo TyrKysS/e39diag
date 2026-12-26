@@ -17,7 +17,8 @@ import struct
 from pathlib import Path
 from typing import Callable, Protocol
 
-from .sgbd import HEADER, KEY, SgbdError, read_grid
+from e39diag.modules import NoAnswer, UnitError
+from sgbd import HEADER, KEY, SgbdError, read_grid
 
 BUFFER = 1024           # size of one string register
 MAX_STEPS = 2_000_000   # a job that runs longer is stuck
@@ -34,12 +35,8 @@ READ_ONLY_JOBS = {"INITIALISIERUNG", "IDENTIFIKATION", "FS_LESEN",
 NO_ANSWER, TABLE_ERROR, OTHER_ERROR = 19, 10, 0
 
 
-class Best2Error(Exception):
+class Best2Error(UnitError):
     pass
-
-
-class NoAnswer(Exception):
-    """Raised by a Link when the module stays silent or the reply is damaged."""
 
 
 class Link(Protocol):

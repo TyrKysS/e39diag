@@ -399,7 +399,7 @@ function faultItem(f) {
     ...f.notes.map(n => el("p", { textContent: n[lang] })),
     ...(f.count > 1 ? [el("p", { className: "detail", textContent: T.seen(f.count) })] : []),
     ...[...new Set(f.conditions.map(conditionText))].slice(0, 3).map(text => el("p", { className: "detail", textContent: `${T.when}: ${text}` })),
-    ...(german.some(t => t.de !== t[lang]) ? [el("small", { lang: "de", textContent: german.map(t => t.de).join(" · ") })] : [])));
+    ...(german.some(t => t.de && t.de !== t[lang]) ? [el("small", { lang: "de", textContent: german.map(t => t.de).join(" · ") })] : [])));
 }
 
 const errorText = e => e.startsWith("the control unit refused") ? `${T.refused} (${e.split(": ").at(-1)})`

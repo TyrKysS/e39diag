@@ -1,0 +1,65 @@
+# Faults the DDE 4.0 (DDE40KW0) can store. The texts were written for this project.
+# conditions: the four values stored with the fault. causes: what bits 0 to 7 of the cause byte mean, see engine_causes.csv.
+# 0180, 0191, 0700 and 1110 are known from a sister version of the unit, their conditions are not known.
+code;English;Czech;conditions;causes
+0100;Air mass meter;Váha vzduchu;rpm coolant injected rail;adjust_zero adjust_idle supply adjust_load signal_open_ground signal_battery - air_low
+0105;Barometer inside the control unit;Barometr uvnitř řídicí jednotky;rpm coolant injected rail;signal_open_ground signal_battery - - - - - -
+0110;Intake air temperature sensor;Snímač teploty nasávaného vzduchu;rpm coolant injected rail;signal_ground signal_open_battery - - - - - -
+0115;Coolant temperature sensor;Snímač teploty chladicí kapaliny;rpm coolant injected rail;signal_ground signal_open_battery - - - - - -
+0120;Accelerator pedal, first sensor;Plynový pedál, první snímač;rpm supply pedal2 speed;- signal_battery supply - - - - -
+0180;Fuel temperature sensor;Snímač teploty paliva;;signal_ground signal_open_battery - - - - - -
+0190;Rail pressure sensor;Snímač tlaku v railu;rpm feed injected rail;ground open_battery supply - - - - -
+0191;Rail pressure sensor, zero point;Snímač tlaku v railu, nulový bod;;offset_low offset_high - - - - - -
+0200;Injector, cylinder 1;Vstřikovač, válec 1;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0201;Injector, cylinder 5;Vstřikovač, válec 5;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0202;Injector, cylinder 3;Vstřikovač, válec 3;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0203;Injector, cylinder 6;Vstřikovač, válec 6;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0204;Injector, cylinder 2;Vstřikovač, válec 2;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0205;Injector, cylinder 4;Vstřikovač, válec 4;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0206;Injector output 7, not used;Výstup vstřikovače 7, nepoužito;rpm coolant injected rail;low_side - high_side load_drop - - switch_off -
+0220;Accelerator pedal, second sensor;Plynový pedál, druhý snímač;rpm supply pedal1 speed;- battery supply - - - - pedal_differs
+0235;Boost pressure sensor;Snímač plnicího tlaku;rpm coolant injected ambient;signal_open_ground signal_battery supply - - - - baro_differs
+0335;Crankshaft speed sensor;Snímač otáček klikového hřídele;rpm coolant injected supply;- overrev - - - signal_jumps - -
+0400;EGR, control or valve;EGR, regulace nebo ventil;rpm coolant injected rail;- - drive_battery drive_open_ground control_air_low control_air_high - -
+0404;EGR control;Regulace EGR;rpm coolant injected rail;- - - - - control_air_high - -
+0480;Electric fan;Elektrický ventilátor;rpm coolant supply fan;blocked_1 blocked_2 drive_battery drive_open_ground - blocked_3 - -
+0500;Road speed signal;Signál rychlosti vozu;rpm coolant air pedal1;- speed_high - signal_bad - speed_can - speed_load
+0560;Internal reference voltage;Vnitřní referenční napětí;rpm coolant supply rail;reference_low reference_high - - - - - -
+0600;Control unit, CAN circuit;Řídicí jednotka, obvod CAN;rpm supply injected speed;- can_chip - - - - - -
+0605;Control unit, processor;Řídicí jednotka, procesor;rpm restart injected supply;recovery - - bypass overrun chip_stop chip_link -
+0700;Request from the gearbox;Požadavek převodovky;;lamp_off - - - - - - -
+09F6;Rail pressure while starting;Tlak v railu při startování;rpm feed injected rail;- - - - rail_none - - -
+1110;Charge air temperature sensor;Snímač teploty plnicího vzduchu;;signal_ground signal_open_battery - - - - - -
+1190;Rail pressure makes no sense;Nesmyslný tlak v railu;rpm feed injected rail;rail_max rail_min - valve_sticks leak rail_deviation - rail_peak
+1195;Rail pressure valve;Ventil tlaku v railu;rpm feed supply rail;- - battery open_ground - - - output_stage
+1250;Relay of the fuel feed pump;Relé podávacího čerpadla paliva;rpm coolant injected rail;- - battery open_ground - - - -
+1255;Fuel feed pressure sensor;Snímač podávacího tlaku paliva;rpm air injected rail;ground open_battery supply - - - - -
+1260;Fuel feed pressure;Podávací tlak paliva;rpm air injected feed;feed_limited - feed_start - - - - -
+1470;Boost pressure control;Regulace plnicího tlaku;rpm coolant injected boost;- - - - - boost_high - -
+1612;Diagnostic lamp;Kontrolka diagnostiky;rpm feed injected rail;lamp_rail - - - - - - -
+1613;Smooth running control;Vyrovnání chodu válců;rpm coolant injected supply;correction_high - - - - - - -
+1640;Control unit, stored settings;Řídicí jednotka, uložené nastavení;rpm coolant injected supply;- check_general - - memory_link check_injectors check_drift -
+19E6;Oil pressure lamp;Kontrolka tlaku oleje;rpm coolant injected rail;- - battery open_ground - - - -
+1A04;Auxiliary coolant heater;Přídavný ohřev chladicí kapaliny;rpm coolant injected supply;hot_1 hot_2 - - - hot_3 battery open_ground
+1A0E;Auxiliary coolant heater, alternator load;Přídavný ohřev chladicí kapaliny, zatížení alternátoru;rpm coolant injected supply;- - alternator_zero - - - alternator_zero -
+1A18;Outside temperature;Venkovní teplota;rpm coolant injected rail;- - - - - - detected -
+1A22;Swirl flaps;Vířivé klapky;rpm coolant injected rail;- - battery open_ground - - - -
+1DF5;Immobiliser (EWS);Imobilizér (EWS);rpm coolant injected rail;tampering transmission timeout base_code rolling_code - - -
+1E00;CAN bus;Sběrnice CAN;rpm supply injected speed;can_gearbox can_dsc_1 can_cluster_3 can_cluster_2 can_transfer can_dsc_3 can_off -
+1E05;Cruise control buttons;Tlačítka tempomatu;rpm coolant injected rail;- - - - - wheel_buttons - -
+1E25;Speed sensors of the engine;Snímače otáček motoru;rpm coolant injected supply;- cam_fast - - crank_none crank_jumps cam_none -
+1E30;Boost pressure, control or actuator;Plnicí tlak, regulace nebo ovládání turbodmychadla;rpm coolant injected boost;- - drive_battery drive_open_ground boost_low boost_high boost_hose -
+1E35;Check made while the engine is switched off;Kontrola při vypínání motoru;rpm coolant injected rail;- - - - - - stop_zero stop_off
+1E40;Signal converter, test voltage;Převodník signálů, zkušební napětí;rpm pedal2 supply pedal1;open_ground battery - idle_test - - - -
+1E45;Injector capacitor, cylinders 1 to 3;Kondenzátor vstřikovačů, válce 1 až 3;rpm coolant injected supply;- - - - voltage_high voltage_low - -
+1E50;Injector capacitor, cylinders 4 to 6;Kondenzátor vstřikovačů, válce 4 až 6;rpm coolant injected supply;- - - - voltage_high voltage_low - -
+1E55;Sensor supply A (pedal, boost, air mass);Napájení snímačů A (pedál, plnicí tlak, váha vzduchu);rpm coolant supply pedal2;open_ground battery - - - - - -
+1E60;Sensor supply B (pedal, rail and feed pressure);Napájení snímačů B (pedál, tlak v railu a podávací tlak);rpm coolant supply pedal1;open_ground battery - - - - - -
+2800;Supply voltage of the control unit;Napájecí napětí řídicí jednotky;rpm coolant injected supply_fine;unit_low unit_high - - - - - -
+3000;Brake switches;Spínače brzdy;rpm supply pedal1 speed;- - - - - - - brake_differs
+3005;Ignition signal (terminal 15);Signál zapalování (svorka 15);rpm coolant air supply;- - - - - - - ignition_start
+3010;Clutch switch;Spínač spojky;rpm speed injected pedal1;- - - - - - - speed_differs
+3505;Glow plug system;Žhavení;rpm coolant injected rail;- - drive_battery drive_open_ground - - - glow
+3510;Main relay of the engine electronics;Hlavní relé elektroniky motoru;rpm coolant supply rail;relay_early relay_late - - - - - -
+3515;Output for the A/C;Výstup pro klimatizaci;rpm coolant injected rail;- - battery open_ground - - - -
+3520;Engine mount control;Ovládání uložení motoru;rpm coolant injected rail;- - signal_battery signal_open_ground - - - -

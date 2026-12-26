@@ -6,12 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from e39diag import chassis, modules
+from e39diag import chassis
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import bmw  # noqa: E402
 import compare_bmw as tool  # noqa: E402
 
-BMW_FILES = pytest.mark.skipif(not modules.SGBD_DIR.is_dir(), reason="BMW files are only on the owner's computers")
+BMW_FILES = pytest.mark.skipif(not bmw.SGBD_DIR.is_dir(), reason="BMW files are only on the owner's computers")
 
 FAULT = {"code": "32", "label": {"en": "a", "cs": "b", "de": "Teil"}, "present": True, "count": 3, "raw": "32 01",
          "notes": [{"en": "c", "cs": "d", "de": "Art"}],
@@ -80,3 +81,17 @@ def test_wrong_own_decoding_is_reported(monkeypatch):
 def test_live_cases_cover_all_channels():
     names = {n for key in chassis.JOBS for n in tool.bmw_live(key, bytes(chassis.JOBS[key].data))}
     assert names == chassis.CHANNELS.keys()
+
+
+@BMW_FILES
+def test_own_decoding_agrees_on_a_sample(monkeypatch):
+    """A few cases of every part; the tool itself goes through all of them."""
+    faults, idents, live = tool.fault_cases, tool.ident_cases, tool.live_cases
+    monkeypatch.setattr(tool, "fault_cases", lambda u: list(faults(u))[::40])
+    monkeypatch.setattr(tool, "ident_cases", lambda u: list(idents(u))[::60])
+    monkeypatch.setattr(tool, "live_cases", lambda key: list(live(key))[::60])
+    results = [tool.check_values("", tool.own_values)]
+    results += [tool.check_faults(u.variant, tool.own_faults) for u in tool.UNITS if u.record]
+    results += [tool.check_variant(u.variant, tool.own_variant) for u in tool.UNITS if u.addr != 0x12]
+    results += [tool.check_live(key, tool.decode.live) for key in chassis.JOBS]
+    assert [r.shown for r in results if r.differences] == []

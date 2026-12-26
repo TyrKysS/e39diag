@@ -1,30 +1,33 @@
 """Reads the faults of every control unit in the car, and clears them on request.
 
-BMW's own programs (see best2) find out which version of a unit is fitted and
-decode its faults. They run against a link that lets only known read requests
-through, so even a surprising program cannot erase, code or switch anything.
+What the replies mean is decided in decode.py. The requests go over a link that lets
+only known read requests through, so a mistake cannot erase, code or switch anything.
 
-Clearing does not use BMW's programs: clear_module sends one of the few fixed
-requests in CLEAR and nothing else.
+Clearing goes its own way: clear_module sends one of the few fixed requests in CLEAR
+and nothing else.
 """
 
 from __future__ import annotations
 
-import re
-import shutil
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Callable
 
-from . import ds2, kwp
-from .best2 import Best2Error, Interpreter, NoAnswer, Program
-from .defs import PRIVATE_DIR, UNITS, Definitions
-from .dde import VARIANT as DDE_SGBD, Fault, is_supported
-from .sgbd import SgbdError
+from . import decode, ds2, kwp
+from .dde import VARIANT as DDE_VARIANT, is_supported
+from .defs import Definitions
 from .transport import PARITY_EVEN, Transport
 
-SGBD_DIR = PRIVATE_DIR / "sgbd"
+
+class UnitError(Exception):
+    """The unit answered, but not with what was asked for."""
+
+
+class NoAnswer(Exception):
+    pass
+
+
+NOT_SUPPORTED = "this version of the unit is not supported"
 
 
 @dataclass(frozen=True)
@@ -32,10 +35,6 @@ class Module:
     addr: int
     en: str
     cs: str
-
-    @property
-    def group(self) -> str:
-        return f"D_{self.addr:04X}"
 
 
 # Units an E39 can have, the important ones first. Most cars have only some of them.
@@ -67,18 +66,19 @@ MODULES = [
 
 # Every E39 has these. If one stays quiet, the reading failed; it is not "not fitted".
 ALWAYS_FITTED = {kwp.DDE, 0x56, 0xA4, 0x80, 0xD0, 0x44, 0x00}
-NO_ODOMETER = 655350  # 0xFFFF * 10 km: the DDE did not store the mileage
+
+# Seconds to wait for a reply, before the next request and between the bytes of one. These are
+# the times BMW's programs use for the units; the others get the defaults of CarLink.
+LINES = {kwp.DDE: (2.0, 0.1, 0.004), 0x56: (1.0, 0.045, 0.0), 0xA4: (1.0, 0.025, 0.002), 0x80: (0.5, 0.035, 0.0)}
 
 
-class Blocked(Best2Error):
+class Blocked(UnitError):
     pass
 
 
-# DS2: ident, fault memory, extended ident. KWP2000*: idents, faults, fault detail, tester present.
+# DS2: ident, fault memory, extended ident. KWP2000*: faults, fault detail, ident.
 DS2_READS = {0x00, 0x04, 0x53}
-DS2_EXACT = {b"\x90\xff\xff"}  # airbag manufacturer data
-KWP_READS = {0x18, 0x17, 0x1A, 0xA2, 0x3E}
-DS2_LOGIN = 0x95
+KWP_READS = {0x18, 0x17, 0x1A}
 # Live values, by unit: the status reads of the DSC, of the steering angle sensor and of the climate control.
 LIVE_READS = {0x56: {b"\x0b\x00", b"\x0b\x01", b"\x0b\x02"}, 0x57: {b"\x1b\x01"},
               0x5B: {b"\x0b\x01", b"\x0b\x02", b"\x0b\x04", b"\x0b\x06"}}
@@ -95,14 +95,13 @@ def check_request(request: bytes, addr: int) -> None:
               and request[4] in KWP_READS)
     elif len(request) >= 3:
         ok = (request[0] == addr and request[1] == len(request) + 1
-              and (request[2] in DS2_READS or request[2:] in DS2_EXACT
-                   or request[2:] in LIVE_READS.get(addr, ())))
+              and (request[2] in DS2_READS or request[2:] in LIVE_READS.get(addr, ())))
     if not ok:
         raise Blocked(f"request {request.hex(' ')} is not on the read-only list")
 
 
 class CarLink:
-    """Carries the requests of a BMW program to one control unit."""
+    """Carries read requests to one control unit."""
 
     def __init__(self, t: Transport, addr: int):
         self.t, self.addr = t, addr
@@ -110,21 +109,25 @@ class CarLink:
         self.log: list[dict[str, str]] = []
         self._last = time.monotonic()  # the previous unit has only just finished talking
 
-    def set_parameters(self, values: list[int]) -> None:
-        concept, baud = (values + [0, 0])[:2]
-        if concept not in (5, 6) or baud != 9600:
-            raise NoAnswer(f"protocol {concept:#x} at {baud} Bd is not used in the E39")
-        rest = (values + [0] * 9)[5:9]
-        self.timeout = min(max(rest[0] / 1000, 0.3), 3.0)
-        self.pause = min(rest[1] / 1000, 0.2)
-        self.byte_gap = min(rest[3] / 1000, 0.01)
+    def use_own_times(self) -> None:
+        """Switch to the times of this unit, once it is known to be there."""
+        self.timeout, self.pause, self.byte_gap = LINES.get(self.addr, (self.timeout, self.pause, self.byte_gap))
+
+    def ask(self, data: bytes) -> bytes:
+        """Send one request; returns the data of the reply, for DS2 without the status byte."""
+        if self.addr == kwp.DDE:
+            reply = self.transmit(bytes([kwp.STAR_FMT, self.addr, kwp.TESTER, len(data)]) + data)[4:-1]
+            ok = reply[:1] == bytes([data[0] + 0x40])
+        else:
+            reply = self.transmit(bytes([self.addr, len(data) + 3]) + data)[2:-1]
+            ok = reply[:1] == bytes([ds2.STATUS_OK])
+            reply = reply[1:]
+        if not ok:
+            raise UnitError("the unit refused the request")
+        return reply
 
     def transmit(self, request: bytes) -> bytes:
-        if len(request) > 2 and request[0] == self.addr and request[2] == DS2_LOGIN:
-            # The airbag program logs in before reading. The login is never sent: the unit
-            # either reports its faults without it, or the scan says it could not read them.
-            reply = bytes([self.addr, 4, ds2.STATUS_OK])
-            return reply + bytes([ds2.xor(reply)])
+        """The whole request without its checksum -> the whole reply."""
         check_request(request, self.addr)
         for attempt in range(1, TRIES_GARBLED + 1):
             try:
@@ -161,7 +164,7 @@ class CarLink:
 
 # -- clearing ----------------------------------------------------------------
 
-# What BMW's FS_LOESCHEN jobs send to the units found in this car. The airbag is left
+# What BMW's programs send to clear the units found in this car. The airbag is left
 # out on purpose. The lights keep their faults in blocks; these four are the ones shown.
 CLEAR: dict[int, list[bytes]] = {
     kwp.DDE: [b"\x14\x00\x00"],
@@ -169,7 +172,7 @@ CLEAR: dict[int, list[bytes]] = {
     0xD0: [bytes([0x05, block]) for block in (1, 2, 3, 4)],
 }
 # The versions of the units these requests were checked for, against EDIABAS.
-CLEAR_VARIANTS = {kwp.DDE: DDE_SGBD, 0x56: "DSC57", 0x80: "KOMBI39C", 0xD0: "LCM_III", 0x44: "EWS3",
+CLEAR_VARIANTS = {kwp.DDE: DDE_VARIANT, 0x56: "DSC57", 0x80: "KOMBI39C", 0xD0: "LCM_III", 0x44: "EWS3",
                   0x00: "ZKE3", 0x5B: "IHKA39_5", 0x57: "LWS5_1B"}
 CLEAR_TIMEOUT = 3.0  # erasing takes a unit longer than answering
 
@@ -194,98 +197,7 @@ def clear_module(t: Transport, addr: int, variant: str) -> str:
     return ""
 
 
-# -- BMW files ---------------------------------------------------------------
-
-def find_file(folder: Path, name: str, suffix: str) -> Path | None:
-    wanted = (name + suffix).lower()
-    return next((f for f in folder.iterdir() if f.name.lower() == wanted), None) if folder.is_dir() else None
-
-
-def copy_files(source: Path, target: Path = SGBD_DIR) -> int:
-    """Copy the files the scan needs, so it also works on a computer without EDIABAS."""
-    target.mkdir(parents=True, exist_ok=True)
-    programs = {f.stem.upper(): f for f in source.iterdir() if f.suffix.lower() == ".prg"}
-    wanted = [programs[DDE_SGBD]] if DDE_SGBD in programs else []
-    for m in MODULES:
-        group = find_file(source, m.group, ".grp")
-        if group is None or m.addr == kwp.DDE:
-            continue
-        wanted.append(group)
-        # the variants a group can choose appear in it as plain names
-        names = {n.decode("ascii").upper() for n in re.findall(rb"[A-Za-z0-9_]{2,12}(?=\0)", Program(group).code)}
-        wanted += [programs[n] for n in sorted(names & programs.keys())]
-    for f in wanted:
-        shutil.copyfile(f, target / f.name)
-    return len(wanted)
-
-
-# -- results -----------------------------------------------------------------
-
-PRESENT = {
-    **dict.fromkeys(("Fehler momentan vorhanden", "Fehler aktuell vorhanden", "Fehler zur Zeit aktiv",
-                     "Fehler aktiv"), True),
-    **dict.fromkeys(("Fehler momentan nicht vorhanden", "Fehler nicht vorhanden", "Fehler zur Zeit nicht aktiv",
-                     "Fehler nicht aktiv", "Fehler inaktiv"), False),
-}
-NOISE = {"", "--", "-", "nicht belegt", "Fehler nicht sporadisch", "Fehler ist nicht sporadisch"}
-# The DSC lists the state of every function; only the ones that were switched on matter.
-QUIET = re.compile(r"(-Regelung|ACB|HBA|ECD|HDC) passiv$|nicht passiv geschaltet$|^BLS nicht betaetigt$")
-
-
-def read_texts(path: Path = PRIVATE_DIR / "module_texts.txt") -> dict[str, tuple[str, str]]:
-    """German text -> (English, Czech), one 'de|en|cs' per line."""
-    texts = {}
-    if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.strip() and not line.startswith("#"):
-                de, en, cs = line.split("|")
-                texts[de] = (en, cs)
-    return texts
-
-
-class Texts:
-    def __init__(self, defs: Definitions, texts: dict[str, tuple[str, str]]):
-        self.defs, self.texts = defs, texts
-
-    def get(self, german: str) -> dict[str, str]:
-        german = " ".join(german.split())
-        en, cs = self.texts.get(german) or self.defs.texts.get(german) or (german, german)
-        return {"en": en, "cs": cs, "de": german}
-
-
-def describe_fault(result: dict, dde: bool, texts: Texts) -> dict:
-    """One result set of FS_LESEN -> what the app shows."""
-    number = int(result["F_ORT_NR"]) & 0xFFFF
-    code = f"{number:04X}" if dde else f"{number:02X}"
-    known = texts.defs.faults.get(code) if dde else None
-    present, notes = None, []
-    count = int(result.get("F_ART_ANZ", 0) or 0)
-    for i in range(1, min(count, 20) + 1):
-        text = " ".join(str(result.get(f"F_ART{i}_TEXT", "")).split())
-        if text in PRESENT:
-            present = PRESENT[text]
-        elif text not in NOISE and not QUIET.search(text) and texts.get(text) not in notes:
-            notes.append(texts.get(text))
-    # Values stored with the fault. A unit can keep several sets: the first time, the last time...
-    conditions: list[list[dict]] = []
-    for i in range(1, 20):
-        text, value = str(result.get(f"F_UW{i}_TEXT", "--")).strip(), result.get(f"F_UW{i}_WERT")
-        unit = str(result.get(f"F_UW{i}_EINH", "")).strip()
-        if text in NOISE or "nbekannt" in text or not isinstance(value, (int, float)):
-            continue
-        if text == "Fehler aufgetreten bei" and value >= NO_ODOMETER:
-            continue
-        if not conditions or any(c["label"]["de"] == text for c in conditions[-1]):
-            conditions.append([])
-        if "=" in unit:
-            unit = "-"  # "1=ein / 0=aus"
-        en, cs = UNITS.get(unit, ("", "") if unit.startswith("-") else (unit, unit))
-        conditions[-1].append({"label": texts.get(text), "value": round(value, 1), "unit": {"en": en, "cs": cs}})
-    raw = result.get("F_HEX_CODE", b"")
-    return {"code": code, "label": known.label if known else texts.get(str(result.get("F_ORT_TEXT", ""))),
-            "present": present, "count": int(result.get("F_HFK", 0) or 0), "notes": notes,
-            "conditions": conditions, "raw": raw.hex(" ") if isinstance(raw, bytes) else ""}
-
+# -- reading ------------------------------------------------------------------
 
 @dataclass
 class Report:
@@ -302,97 +214,69 @@ class Report:
                 "variant": self.variant, "faults": self.faults, "error": self.error, "log": self.log}
 
 
-def add_causes(report: Report, defs: Definitions) -> None:
-    """The DDE's short fault list names causes too; use them where the detail gave none."""
-    lists = [bytes.fromhex(e["rx"])[4:-1] for e in report.log if bytes.fromhex(e["tx"])[4] == 0x18]
-    status = {d[i:i + 2].hex().upper(): d[i + 2] for d in lists if d[:1] == b"\x58"
-              for i in range(2, len(d) - 2, 3)}
-    for f in report.faults:
-        if not f["notes"] and f["code"] in status:
-            f["notes"] = Fault(f["code"], status[f["code"]]).describe(defs)["causes"]
-
-
-def is_present(link: CarLink) -> None:
-    """Raise NoAnswer if the unit does not reply to an ident request."""
+def is_present(link: CarLink) -> bytes:
+    """The reply to an ident request, without its status byte. Raises NoAnswer if the unit stays silent."""
     rounds = 3 if link.addr in ALWAYS_FITTED else 1
     for i in range(rounds):
         try:
-            link.transmit(bytes([link.addr, 4, 0]))
-            return
+            return link.transmit(bytes([link.addr, 4, 0]))[3:-1]
         except NoAnswer:
             if i == rounds - 1:
                 raise
             time.sleep(0.3)
+    raise AssertionError
 
 
-def read_variant(link: CarLink, folder: Path) -> str:
-    """The version of the unit, found by BMW's own group file."""
-    name = f"D_{link.addr:04X}"
-    group = find_file(folder, name, ".grp")
-    if group is None:
-        raise SgbdError(f"{name}.grp is missing, run 'e39diag extract'")
-    found = Interpreter(Program(group), link).run("IDENTIFIKATION")
-    variant = str(found[0].get("VARIANTE", "")).upper() if found else ""
-    if not variant:
-        raise Best2Error("the control unit version is not known")
-    return variant
+def read_variant(link: CarLink) -> str:
+    """The version of the unit, or an empty string when it is not a known one."""
+    ident = is_present(link)
+    link.use_own_times()
+    extended = b""
+    if link.addr == decode.DSC:
+        try:
+            extended = link.ask(b"\x53")
+        except (NoAnswer, UnitError):
+            pass  # the version stays unknown
+    return decode.variant(link.addr, ident, extended)
 
 
-def identify(t: Transport, addr: int, folder: Path = SGBD_DIR) -> str:
-    link = CarLink(t, addr)
-    is_present(link)
-    return read_variant(link, folder)
+def identify(t: Transport, addr: int) -> str:
+    return read_variant(CarLink(t, addr))
 
 
-def scan_module(t: Transport, module: Module, texts: Texts, folder: Path = SGBD_DIR) -> Report:
+def scan_module(t: Transport, module: Module, defs: Definitions) -> Report:
     report = Report(module)
     link = CarLink(t, module.addr)
     report.log = link.log
-    dde = module.addr == kwp.DDE
     try:
-        if dde:
-            ident = link.transmit(bytes([kwp.STAR_FMT, kwp.DDE, kwp.TESTER, 2, 0x1A, 0x80]))
-            if not is_supported(ident[4:-1]):
-                raise Best2Error("this engine control unit is not supported")
-            report.variant = DDE_SGBD
+        if module.addr == kwp.DDE:
+            if not is_supported(link.ask(b"\x1a\x80")):
+                raise UnitError("this engine control unit is not supported")
+            link.use_own_times()
+            report.variant = DDE_VARIANT
         else:
-            is_present(link)
-            report.state = "failed"
-            report.variant = read_variant(link, folder)
-        path = find_file(folder, report.variant, ".prg")
-        if path is None:
-            raise SgbdError(f"{report.variant}.prg is missing, run 'e39diag extract'")
-        program = Program(path)
-        if "FS_LESEN" not in program.jobs:
-            report.state = "ok"  # units without a fault memory
-            return report
-        sets = Interpreter(program, link).run("FS_LESEN")
-        status = next((str(s["JOB_STATUS"]) for s in reversed(sets) if "JOB_STATUS" in s), "no result")
-        if status != "OKAY":
-            raise Best2Error(f"the control unit refused: {status}")
-        report.faults = [describe_fault(s, dde, texts) for s in sets if "F_ORT_NR" in s]
-        if dde:
-            add_causes(report, texts.defs)
+            report.variant = read_variant(link)
+            report.state = "failed"  # it is there; anything that goes wrong from here on is a failure
+            if not report.variant:
+                raise UnitError(NOT_SUPPORTED)
+        report.faults = decode.read_faults(report.variant, link.ask, defs)
         report.state = "ok"
     except NoAnswer as e:
         if module.addr in ALWAYS_FITTED:
             report.state = "failed"
         report.error = "" if report.state == "silent" else str(e)
-    except (Best2Error, SgbdError, IndexError, ValueError) as e:
+    except (UnitError, ValueError) as e:
         report.state, report.error = "failed", str(e)
     return report
 
 
-def scan(t: Transport, defs: Definitions, texts: dict[str, tuple[str, str]], folder: Path = SGBD_DIR,
-         progress: Callable[[int, Module], None] = lambda done, module: None,
+def scan(t: Transport, defs: Definitions, progress: Callable[[int, Module], None] = lambda done, module: None,
          only: set[int] | None = None) -> list[Report]:
-    if find_file(folder, DDE_SGBD, ".prg") is None:
-        raise SgbdError(f"BMW files are missing in {folder}. Run 'e39diag extract' on the PC with EDIABAS.")
     t.configure(9600, PARITY_EVEN)
     reports = []
     for i, module in enumerate(MODULES):
         if only is not None and module.addr not in only:
             continue
         progress(i, module)
-        reports.append(scan_module(t, module, Texts(defs, texts), folder))
+        reports.append(scan_module(t, module, defs))
     return reports

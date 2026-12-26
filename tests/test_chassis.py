@@ -6,14 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from e39diag import chassis, ds2, modules, sim
-from e39diag.best2 import NoAnswer
 from e39diag.chassis import ChassisReader, UnitLink
+from e39diag.modules import NoAnswer
 from e39diag.session import Session
 from e39diag.sim import SimDde, SimTransport
 from e39diag.web import create_app
 from test_app import APP, DEFS, until
-
-BMW_FILES = pytest.mark.skipif(not modules.SGBD_DIR.is_dir(), reason="BMW files are only on the owner's computers")
 
 
 @pytest.mark.parametrize("request_hex, allowed", [
@@ -87,7 +85,6 @@ class LikeTheCar(SimTransport):
         return out
 
 
-@BMW_FILES
 def test_no_request_is_lost_between_the_engine_and_the_chassis_units(tmp_path):
     car = LikeTheCar()
     session = Session(DEFS, lambda: car, tmp_path / "recordings", simulated=True)
@@ -104,7 +101,6 @@ def test_no_request_is_lost_between_the_engine_and_the_chassis_units(tmp_path):
         session.stop()
 
 
-@BMW_FILES
 def test_a_unit_is_reported_only_when_it_keeps_failing():
     t = SimTransport(SimDde(), modules=True)
     reader = ChassisReader(t)
@@ -124,7 +120,6 @@ def test_a_unit_is_reported_only_when_it_keeps_failing():
     assert reader.read("lws_online")["lws.angle"] is not None and reader.failing == {}
 
 
-@BMW_FILES
 @pytest.mark.parametrize("reply, pressed", [
     ("56 10 a0 02 00 18 00 00 00 00 00 00 00 ff ff fc", 0),
     ("56 10 a0 02 00 10 01 00 00 00 00 00 00 ff ff f5", 1),
@@ -143,9 +138,8 @@ def test_a_short_reply_is_not_read_as_zeros():
         link.transmit(bytes.fromhex("56 05 0b 01"))
 
 
-@BMW_FILES
 @pytest.mark.parametrize("angle", [-123.4, 0.0, 45.0, 400.0])
-def test_values_are_read_by_the_bmw_jobs(monkeypatch, angle):
+def test_values_are_decoded(monkeypatch, angle):
     car = {"angle": angle, "rate": -20.0, "speed": 30.0, "yaw": 2.5, "lateral": 1.2, "pressure": 8.0, "brake": True}
     monkeypatch.setattr(sim, "chassis", lambda t: car)
     reader = ChassisReader(SimTransport(SimDde(), modules=True))
@@ -161,8 +155,7 @@ def test_values_are_read_by_the_bmw_jobs(monkeypatch, angle):
     assert 25 < values["dsc.wheel_fl"] < 35 and 13 < values["dsc.ignition"] < 15
 
 
-@BMW_FILES
-def test_heating_values_are_read_by_the_bmw_jobs(monkeypatch):
+def test_heating_values_are_decoded(monkeypatch):
     car = sim.heating(60) | {"core_l": 55.0, "core_set_r": 61.0, "coolant": 88.0, "inside": 21.0, "outside": -7.0,
                              "valve": True, "pump": False, "flaps": [0, 20, 40, 60, 80, 100]}
     monkeypatch.setattr(sim, "heating", lambda t: car)
@@ -180,21 +173,19 @@ def test_heating_values_are_read_by_the_bmw_jobs(monkeypatch):
     before = len(t.sent)
     reader.read("heat_io")
     assert t.sent[before:] == ["5b 05 0b 04"]
-    reader.units[0x5B].link.heard -= 10
+    reader.units[0x5B].heard -= 10
     reader.read("heat_io")
     assert t.sent[before + 1:] == ["5b 04 00", "5b 05 0b 04"]
 
 
-@BMW_FILES
 def test_another_version_of_a_unit_is_not_read(monkeypatch):
-    monkeypatch.setattr(modules, "read_variant", lambda link, folder: "DSC5" if link.addr == 0x56 else "LWS5_1B")
+    monkeypatch.setattr(modules, "read_variant", lambda link: "" if link.addr == 0x56 else "LWS5_1B")
     reader = ChassisReader(SimTransport(SimDde(), modules=True))
     assert reader.read("dsc_analog") == {}
     assert reader.errors == {0x56: "this version of the unit is not supported"}
     assert reader.read("lws_online")["lws.speed"] > 0
 
 
-@BMW_FILES
 def test_session_reads_chassis_values_and_records_them(tmp_path):
     session = Session(DEFS, lambda: SimTransport(SimDde(defs=DEFS), delay=0.002, modules=True),
                       tmp_path / "recordings", simulated=True)

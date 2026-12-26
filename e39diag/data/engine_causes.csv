@@ -1,0 +1,99 @@
+# Causes the DDE 4.0 names for its faults. The texts were written for this project.
+name;English;Czech
+adjust_zero;Zero point adjustment failed;Neúspěšné nastavení nulového bodu
+adjust_idle;Idle adjustment failed;Neúspěšné nastavení při volnoběhu
+adjust_load;Load adjustment failed;Neúspěšné nastavení při zatížení
+supply;Sensor supply voltage wrong;Chybné napájecí napětí snímače
+signal_open_ground;Signal wire open or shorted to ground;Signální vodič přerušený nebo zkrat na kostru
+signal_battery;Signal wire shorted to battery;Signální vodič, zkrat na baterii
+signal_ground;Signal wire shorted to ground;Signální vodič, zkrat na kostru
+signal_open_battery;Signal wire open or shorted to battery;Signální vodič přerušený nebo zkrat na baterii
+air_low;Too little air;Příliš málo vzduchu
+ground;Shorted to ground;Zkrat na kostru
+battery;Shorted to battery;Zkrat na baterii
+open_battery;Open circuit or shorted to battery;Přerušený obvod nebo zkrat na baterii
+open_ground;Open circuit or shorted to ground;Přerušený obvod nebo zkrat na kostru
+low_side;Too much current on the ground side;Příliš velký proud na straně kostry
+high_side;Too much current on the supply side;Příliš velký proud na straně napájení
+load_drop;Injector not connected or circuit open;Vstřikovač odpojený nebo přerušený obvod
+switch_off;Injector does not switch off fast enough;Vstřikovač se nevypíná dost rychle
+pedal_differs;Both pedal sensors disagree;Oba snímače pedálu se neshodují
+baro_differs;Does not match the barometer at idle;Při volnoběhu neodpovídá barometru
+overrev;Engine was over-revved;Motor byl přetočen
+signal_jumps;Signal changes in an impossible way;Signál se mění nemožným způsobem
+drive_battery;Control wire shorted to battery;Ovládací vodič, zkrat na baterii
+drive_open_ground;Control wire open or shorted to ground;Ovládací vodič přerušený nebo zkrat na kostru
+control_air_low;Less air than requested;Méně vzduchu, než jednotka požaduje
+control_air_high;More air than requested;Více vzduchu, než jednotka požaduje
+blocked_1;Fan blocked (check 1);Zablokovaný ventilátor (kontrola 1)
+blocked_2;Fan blocked (check 2);Zablokovaný ventilátor (kontrola 2)
+blocked_3;Fan blocked (check 3);Zablokovaný ventilátor (kontrola 3)
+speed_high;Speed too high;Příliš vysoká rychlost
+signal_bad;Faulty signal;Vadný signál
+speed_can;Speed received over CAN is not valid;Neplatná rychlost přijatá přes CAN
+speed_load;Does not match the injected fuel and engine speed;Neodpovídá vstřikované dávce a otáčkám
+reference_low;Reference voltage too low;Příliš nízké referenční napětí
+reference_high;Reference voltage too high;Příliš vysoké referenční napětí
+can_chip;CAN chip defective;Vadný obvod CAN
+recovery;Processor had to restart;Procesor se musel restartovat
+bypass;Internal interface fault;Závada vnitřního rozhraní
+overrun;Monitoring of the overrun fuel cut;Dohled nad odpojením paliva při brzdění motorem
+chip_stop;Monitoring chip stopped the injection;Hlídací obvod zastavil vstřikování
+chip_link;No connection to the monitoring chip;Chybí spojení s hlídacím obvodem
+rail_none;No pressure builds up in the rail;V railu nevzniká tlak
+rail_max;Highest allowed pressure exceeded;Překročen nejvyšší dovolený tlak
+rail_min;Pressure below the minimum for the engine speed;Tlak pod minimem pro dané otáčky
+valve_sticks;Rail pressure valve sticks;Zasekává se ventil tlaku v railu
+leak;Fuel leak;Únik paliva
+rail_deviation;Pressure too far from the setpoint for the engine speed;Tlak se příliš liší od požadavku pro dané otáčky
+rail_peak;Pressure peak;Tlaková špička
+output_stage;Output stage fault;Závada koncového stupně
+feed_limited;Injection limited because of low feed pressure;Omezené vstřikování kvůli nízkému podávacímu tlaku
+feed_start;Feed pressure too low to start the engine;Podávací tlak příliš nízký pro nastartování
+boost_high;Boost pressure above the setpoint;Plnicí tlak nad požadavkem
+boost_low;Boost pressure below the setpoint;Plnicí tlak pod požadavkem
+boost_hose;Boost hose came off;Spadlá hadice plnicího vzduchu
+lamp_rail;Switched on because of the rail pressure;Rozsvícena kvůli tlaku v railu
+correction_high;Correction too large;Příliš velká korekce
+check_general;Checksum of the general adjustments;Kontrolní součet obecného nastavení
+memory_link;No connection to the settings memory;Chybí spojení s pamětí nastavení
+check_injectors;Checksum of the injector adjustment;Kontrolní součet nastavení vstřikovačů
+check_drift;Checksum of the injection drift correction;Kontrolní součet korekce stárnutí vstřikování
+hot_1;Too hot (check 1);Příliš vysoká teplota (kontrola 1)
+hot_2;Too hot (check 2);Příliš vysoká teplota (kontrola 2)
+hot_3;Too hot (check 3);Příliš vysoká teplota (kontrola 3)
+alternator_zero;Alternator reports no load;Alternátor hlásí nulové zatížení
+detected;Fault detected;Zjištěna závada
+tampering;Attempt to bypass the immobiliser;Pokus o obejití imobilizéru
+transmission;Transmission error;Chyba přenosu
+timeout;No message in time;Zpráva nepřišla včas
+base_code;Stored base code damaged;Poškozený uložený základní kód
+rolling_code;Stored rolling code damaged;Poškozený uložený proměnný kód
+can_gearbox;No message from the gearbox;Chybí zpráva od převodovky
+can_dsc_1;No message 1 from the stability system;Chybí zpráva 1 systému stability
+can_cluster_3;No message 3 from the instrument cluster;Chybí zpráva 3 přístrojové desky
+can_cluster_2;No message 2 from the instrument cluster;Chybí zpráva 2 přístrojové desky
+can_transfer;No message from the low-range gearbox;Chybí zpráva od redukční převodovky
+can_dsc_3;No message 3 from the stability system;Chybí zpráva 3 systému stability
+can_off;CAN bus switched off;Sběrnice CAN vypnuta
+wheel_buttons;No signal from the steering wheel buttons;Chybí signál tlačítek na volantu
+cam_fast;Camshaft sensor signal too fast;Příliš rychlý signál snímače vačkového hřídele
+crank_none;No signal from the crankshaft sensor;Chybí signál snímače klikového hřídele
+crank_jumps;Crankshaft sensor signal changes in an impossible way;Signál snímače klikového hřídele se mění nemožným způsobem
+cam_none;No signal from the camshaft sensor;Chybí signál snímače vačkového hřídele
+stop_zero;Engine did not stop with the fuel set to zero;Motor se nezastavil po nastavení nulové dávky
+stop_off;Engine did not stop with the injector outputs off;Motor se nezastavil po vypnutí vstřikovačů
+idle_test;Idle test pulse failed;Neúspěšný zkušební impulz při volnoběhu
+voltage_high;Voltage too high;Příliš vysoké napětí
+voltage_low;Voltage too low;Příliš nízké napětí
+unit_low;Supply voltage of the control unit too low;Příliš nízké napájecí napětí jednotky
+unit_high;Supply voltage of the control unit too high;Příliš vysoké napájecí napětí jednotky
+brake_differs;Brake signals disagree while driving;Signály brzdy se za jízdy neshodují
+ignition_start;Ignition signal wrong after the control unit starts;Chybný signál zapalování po startu jednotky
+speed_differs;Does not match the road speed;Neodpovídá rychlosti vozu
+glow;Glow plugs or their relay;Žhavicí svíčky nebo jejich relé
+relay_early;Relay switches off too early;Relé vypíná příliš brzy
+relay_late;Relay switches off too late;Relé vypíná příliš pozdě
+offset_low;Zero point too low;Příliš nízký nulový bod
+offset_high;Zero point too high;Příliš vysoký nulový bod
+lamp_off;Engine warning lamp switched off;Kontrolka motoru vypnutá

@@ -6,16 +6,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from e39diag import health
-from e39diag.defs import Definitions
+from e39diag.defs import Definitions, Measurement
 from e39diag.session import Recorder, Session
 from e39diag.sim import SimDde, SimTransport, engine
 from e39diag.web import create_app
 
-UNITS = {"dzmNmit": "1/min", "anmWTF": "Grad C", "anmVDF": "bar"}
-DEFS = Definitions.build({"source": "TEST", "faults": {}, "measurements": [
-    {"name": n, "addr": i, "signed": n.startswith("dzmz"), "factor": 0.01 if n.startswith(("dzmz", "anmV")) else 1,
-     "offset": 0, "unit": UNITS.get(n, "-"), "de": n} for i, n in enumerate(health.CHANNELS, start=1)]},
-    {("m", "anmVDF"): ("Feed", "Podávací tlak")})
+UNITS = {"dzmNmit": ("rpm", "ot/min"), "anmWTF": ("°C", "°C"), "anmVDF": ("bar", "bar")}
+DEFS = Definitions({n: Measurement(
+    n, i, n.startswith("dzmz"), 0.01 if n.startswith(("dzmz", "anmV")) else 1, 0,
+    dict(zip(("en", "cs"), UNITS.get(n, ("", "")))),
+    {"en": "Feed", "cs": "Podávací tlak"} if n == "anmVDF" else {"en": n, "cs": n})
+    for i, n in enumerate(health.CHANNELS, start=1)})
 IDLE = {"dzmNmit": 760, "mrmPWGfi": 0, "fgmFGAKT": 0, "anmWTF": 88, "anmKDF": 290, "zumPQsoll": 290, "anmVDF": 4.0,
         "ldmP_Llin": 1000, "ldmP_Lsoll": 1000, **{n: 0.5 for n in health.CYLINDERS}}
 PULL = IDLE | {"dzmNmit": 3000, "mrmPWGfi": 100, "fgmFGAKT": 90, "anmKDF": 1340, "zumPQsoll": 1350,

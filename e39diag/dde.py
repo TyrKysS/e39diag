@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import kwp
-from .defs import Definitions
+from .defs import UNKNOWN_FAULT, Definitions
 from .transport import PARITY_EVEN, Transport
 
 # Most addresses sent in one request on the car so far; BMW's own jobs stop at 7 too.
@@ -50,12 +50,9 @@ class Fault:
         for bit in range(8):
             if self.status >> bit & 1:
                 text = d.causes[bit] if d else None
-                causes.append(text or {"en": f"Unknown cause (bit {bit})",
-                                       "cs": f"Neznámá příčina (bit {bit})",
-                                       "de": f"Bit {bit}"})
-        unknown = {"en": "Unknown fault", "cs": "Neznámá chyba", "de": "Unbekannter Fehlerort"}
+                causes.append(text or {"en": f"Unknown cause (bit {bit})", "cs": f"Neznámá příčina (bit {bit})"})
         return {"code": self.code, "status": self.status,
-                "label": d.label if d else unknown, "causes": causes}
+                "label": d.label if d else UNKNOWN_FAULT, "causes": causes}
 
 
 class Dde:
@@ -126,5 +123,5 @@ class Dde:
                 for i in range(2, len(reply), 3)]
 
     def read_fault_detail(self, code: str) -> bytes:
-        """Raw reply to service 0x17. Its layout has not been checked on the car yet."""
+        """Raw reply to service 0x17; decode.engine_fault reads it."""
         return self.client.request(b"\x17" + bytes.fromhex(code))

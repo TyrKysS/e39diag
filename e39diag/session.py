@@ -20,13 +20,11 @@ from pathlib import Path
 from typing import Callable
 
 from . import chassis, components, modules, report
-from .best2 import Best2Error, NoAnswer
 from .dde import MAX_PER_REQUEST, Dde, Fault
 from .defs import Definitions
 from .ds2 import Ds2Error
 from .kwp import STAR_PAUSE, KwpError, KwpTimeout
 from .log import CommLog
-from .sgbd import SgbdError
 from .transport import Transport, TransportError
 
 # Read on every cycle: exactly one request. Everything else takes turns.
@@ -188,8 +186,7 @@ class Session:
 
     def _read_units(self, dde: Dde, phase: str = "read", only: set[int] | None = None) -> dict:
         try:
-            reports = modules.scan(dde.t, self.defs, modules.read_texts(),
-                                   progress=self._progress(phase), only=only)
+            reports = modules.scan(dde.t, self.defs, progress=self._progress(phase), only=only)
         finally:
             self.scanning = None
         return {"time": datetime.now().isoformat(timespec="seconds"),
@@ -311,7 +308,7 @@ class Session:
                 try:
                     components.check_unit(dde.t, component)
                     components.run(dde.t, component, components.Hold(self._stop_test, self._stop), show)
-                except (NoAnswer, Best2Error, SgbdError) as e:
+                except (modules.NoAnswer, modules.UnitError) as e:
                     raise TransportError(str(e)) from e
                 finally:
                     dde.connect()

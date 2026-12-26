@@ -1,0 +1,544 @@
+# Faults of the other control units, by the version of the unit. The texts were written for this project.
+unit;code;English;Czech
+DSC57;02;Engine power control over CAN;Řízení výkonu motoru přes CAN
+DSC57;04;Wheel speed sensor rear left, reading makes no sense;Snímač otáček levého zadního kola, nesmyslný údaj
+DSC57;05;Wheel speed sensor rear right, reading makes no sense;Snímač otáček pravého zadního kola, nesmyslný údaj
+DSC57;06;Wheel speed sensor front right, reading makes no sense;Snímač otáček pravého předního kola, nesmyslný údaj
+DSC57;07;Wheel speed sensor front left, reading makes no sense;Snímač otáček levého předního kola, nesmyslný údaj
+DSC57;0E;Relay of the hydraulic valves;Relé hydraulických ventilů
+DSC57;0F;ABS pump;Čerpadlo ABS
+DSC57;15;Control unit, internal fault;Řídicí jednotka, vnitřní závada
+DSC57;17;Control unit coded wrongly;Chybné kódování jednotky
+DSC57;18;Wrong tooth count on a speed sensor ring;Nesprávný ozubený kroužek snímače otáček
+DSC57;19;Brake light switch, open circuit;Spínač brzdových světel, přerušený obvod
+DSC57;1E;Wheel speed sensor rear left, open circuit;Snímač otáček levého zadního kola, přerušený obvod
+DSC57;1F;Wheel speed sensor rear right, open circuit;Snímač otáček pravého zadního kola, přerušený obvod
+DSC57;20;Wheel speed sensor front right, open circuit;Snímač otáček pravého předního kola, přerušený obvod
+DSC57;21;Wheel speed sensor front left, open circuit;Snímač otáček levého předního kola, přerušený obvod
+DSC57;22;Traction control changeover valve, front axle;Přepínací ventil kontroly trakce, přední náprava
+DSC57;29;Steering angle makes no sense;Nesmyslný úhel natočení volantu
+DSC57;2F;Outlet valve rear left;Výpustný ventil vlevo vzadu
+DSC57;30;Outlet valve rear right;Výpustný ventil vpravo vzadu
+DSC57;31;Outlet valve front right;Výpustný ventil vpravo vpředu
+DSC57;32;Outlet valve front left;Výpustný ventil vlevo vpředu
+DSC57;33;Inlet valve rear left;Napouštěcí ventil vlevo vzadu
+DSC57;34;Inlet valve rear right;Napouštěcí ventil vpravo vzadu
+DSC57;35;Inlet valve front right;Napouštěcí ventil vpravo vpředu
+DSC57;36;Inlet valve front left;Napouštěcí ventil vlevo vpředu
+DSC57;37;Precharge valve, front axle;Ventil předplnění brzd, přední náprava
+DSC57;38;CAN bus;Sběrnice CAN
+DSC57;3A;No valid CAN message from the gearbox;Chybí platná zpráva CAN od převodovky
+DSC57;3B;No valid CAN message 1 from the engine;Chybí platná zpráva CAN 1 od motoru
+DSC57;3F;Wheel speeds do not agree;Rychlosti kol se neshodují
+DSC57;40;Control was active for too long;Regulace zasahovala příliš dlouho
+DSC57;42;Supply of the active wheel speed sensors;Napájení aktivních snímačů otáček kol
+DSC57;44;DSC switched off because of electrical interference;DSC vypnuto kvůli elektrickému rušení
+DSC57;45;No valid CAN message 2 from the engine;Chybí platná zpráva CAN 2 od motoru
+DSC57;51;Brake pressure sensor, open circuit;Snímač tlaku brzd, přerušený obvod
+DSC57;52;Yaw rate sensor, open circuit;Snímač stáčivé rychlosti, přerušený obvod
+DSC57;53;Lateral acceleration sensor, open circuit;Snímač příčného zrychlení, přerušený obvod
+DSC57;54;Yaw rate sensor, reading makes no sense;Snímač stáčivé rychlosti, nesmyslný údaj
+DSC57;56;Traction control changeover valve, rear axle;Přepínací ventil kontroly trakce, zadní náprava
+DSC57;57;Precharge valve, rear axle;Ventil předplnění brzd, zadní náprava
+DSC57;58;Precharge pump;Čerpadlo předplnění brzd
+DSC57;59;Supply voltage too low;Příliš nízké napájecí napětí
+DSC57;5A;Switched off for a limited time;Dočasné vypnutí systému
+DSC57;5B;No valid message from the steering angle sensor;Chybí platná zpráva snímače natočení volantu
+DSC57;5C;Brake pressure does not match the precharge pump;Tlak brzd neodpovídá činnosti čerpadla předplnění
+DSC57;5E;Yaw rate sensor;Snímač stáčivé rychlosti
+DSC57;5F;Electrical interference;Elektrické rušení
+DSC57;60;Valves and pump, actuation;Ovládání ventilů a čerpadla
+DSC57;61;Steering angle has to be calibrated;Je nutná kalibrace natočení volantu
+DSC57;62;Emergency braking without pressure;Nouzové brzdění bez tlaku
+DSC57;63;Control was active for too long;Regulace zasahovala příliš dlouho
+DSC57;64;Lateral acceleration sensor;Snímač příčného zrychlení
+DSC57;67;Steering angle sensor, start-up position not found;Snímač natočení volantu, nenalezena výchozí poloha
+DSC57;68;Steering angle sensor, own fault;Snímač natočení volantu, vlastní závada
+DSC57;69;Brake light switch, signal makes no sense;Spínač brzdových světel, nesmyslný signál
+DSC57;6A;Lateral acceleration sensor, reading makes no sense;Snímač příčného zrychlení, nesmyslný údaj
+DSC57;6B;Yaw rate sensor;Snímač stáčivé rychlosti
+DSC57;6C;Internal monitoring (SN);Vnitřní dohled jednotky (SN)
+DSC57;6D;Factory end-of-line test;Závěrečný test z výroby
+DSC57;6E;Supply voltage too high;Příliš vysoké napájecí napětí
+DSC57;6F;Traction control not acknowledged by the engine;Zásah kontroly trakce nebyl potvrzen
+DSC57;72;Brake pressure sensor, zero point shifted;Snímač tlaku brzd, posunutá nula
+DSC57;73;Brake pressure sensor, interference;Snímač tlaku brzd, rušení
+DSC57;74;Brake switch;Spínač brzdy
+DSC57;75;Brake light switch on all the time;Spínač brzdových světel stále sepnutý
+DSC57;76;Engine control unit reports its own fault;Jednotka motoru hlásí vlastní závadu
+DSC57;77;Hill descent control not available;Asistent sjíždění svahu není dostupný
+DSC57;78;Yaw rate sensor may be fitted the wrong way round;Snímač stáčivé rychlosti je možná špatně namontovaný
+DSC57;79;Yaw rate sensor fitted the wrong way round;Snímač stáčivé rychlosti je špatně namontovaný
+DSC57;7A;No valid CAN message from the adaptive cruise control;Chybí platná zpráva CAN od adaptivního tempomatu
+DSC57;7B;Braking request of the adaptive cruise control makes no sense;Nesmyslný požadavek adaptivního tempomatu na brzdění
+DSC57;7C;Adaptive cruise control has switched off;Adaptivní tempomat se vypnul
+DSC57;7D;Adaptive cruise control ignored that DSC is off;Adaptivní tempomat nereagoval na vypnuté DSC
+DSC57;7E;Brake lights not switched on for the adaptive cruise control;Brzdová světla se při brzdění tempomatem nerozsvítila
+DSC57;80;Brakes too hot;Přehřáté brzdy
+DSC57;8A;No valid CAN message from the air suspension;Chybí platná zpráva CAN od vzduchového pérování
+DSC57;8B;No valid CAN message from the low-range gearbox;Chybí platná zpráva CAN od redukční převodovky
+MRS4;01;Driver airbag, stage 1;Airbag řidiče, stupeň 1
+MRS4;02;Driver belt tensioner;Předpínač pásu řidiče
+MRS4;03;Passenger belt tensioner;Předpínač pásu spolujezdce
+MRS4;04;Passenger airbag, stage 1;Airbag spolujezdce, stupeň 1
+MRS4;05;Side airbag front left;Boční airbag vlevo vpředu
+MRS4;06;Side airbag front right;Boční airbag vpravo vpředu
+MRS4;07;Side airbag rear left;Boční airbag vlevo vzadu
+MRS4;08;Side airbag rear right;Boční airbag vpravo vzadu
+MRS4;09;Head airbag left;Hlavový airbag vlevo
+MRS4;0A;Head airbag right;Hlavový airbag vpravo
+MRS4;0B;Battery safety terminal 1;Bezpečnostní svorka baterie 1
+MRS4;0C;Passenger airbag, stage 2;Airbag spolujezdce, stupeň 2
+MRS4;0D;Driver airbag, stage 2;Airbag řidiče, stupeň 2
+MRS4;0E;Head airbag rear left;Hlavový airbag vlevo vzadu
+MRS4;0F;Head airbag rear right;Hlavový airbag vpravo vzadu
+MRS4;10;Battery safety terminal 2;Bezpečnostní svorka baterie 2
+MRS4;11;Belt tensioner rear left;Předpínač pásu vlevo vzadu
+MRS4;12;Belt tensioner rear right;Předpínač pásu vpravo vzadu
+MRS4;13;Belt tensioner rear centre;Předpínač pásu uprostřed vzadu
+MRS4;14;Firing circuit 19;Odpalovací okruh 19
+MRS4;15;Driver airbag, stage 2 (circuit 6);Airbag řidiče, stupeň 2 (okruh 6)
+MRS4;16;Firing circuit 7;Odpalovací okruh 7
+MRS4;30;Driver airbag, stage 1, link to another circuit;Airbag řidiče, stupeň 1, propojení s jiným okruhem
+MRS4;31;Driver belt tensioner, link to another circuit;Předpínač pásu řidiče, propojení s jiným okruhem
+MRS4;32;Passenger belt tensioner, link to another circuit;Předpínač pásu spolujezdce, propojení s jiným okruhem
+MRS4;33;Passenger airbag, stage 1, link to another circuit;Airbag spolujezdce, stupeň 1, propojení s jiným okruhem
+MRS4;34;Side airbag front left, link to another circuit;Boční airbag vlevo vpředu, propojení s jiným okruhem
+MRS4;35;Side airbag front right, link to another circuit;Boční airbag vpravo vpředu, propojení s jiným okruhem
+MRS4;36;Side airbag rear left, link to another circuit;Boční airbag vlevo vzadu, propojení s jiným okruhem
+MRS4;37;Side airbag rear right, link to another circuit;Boční airbag vpravo vzadu, propojení s jiným okruhem
+MRS4;38;Head airbag left, link to another circuit;Hlavový airbag vlevo, propojení s jiným okruhem
+MRS4;39;Head airbag right, link to another circuit;Hlavový airbag vpravo, propojení s jiným okruhem
+MRS4;3A;Battery safety terminal 1, link to another circuit;Bezpečnostní svorka baterie 1, propojení s jiným okruhem
+MRS4;3B;Passenger airbag, stage 2, link to another circuit;Airbag spolujezdce, stupeň 2, propojení s jiným okruhem
+MRS4;3C;Driver airbag, stage 2, link to another circuit;Airbag řidiče, stupeň 2, propojení s jiným okruhem
+MRS4;3D;Head airbag rear left, link to another circuit;Hlavový airbag vlevo vzadu, propojení s jiným okruhem
+MRS4;3E;Head airbag rear right, link to another circuit;Hlavový airbag vpravo vzadu, propojení s jiným okruhem
+MRS4;3F;Battery safety terminal 2, link to another circuit;Bezpečnostní svorka baterie 2, propojení s jiným okruhem
+MRS4;40;Belt tensioner rear left, link to another circuit;Předpínač pásu vlevo vzadu, propojení s jiným okruhem
+MRS4;41;Belt tensioner rear right, link to another circuit;Předpínač pásu vpravo vzadu, propojení s jiným okruhem
+MRS4;42;Belt tensioner rear centre, link to another circuit;Předpínač pásu uprostřed vzadu, propojení s jiným okruhem
+MRS4;43;Firing circuit 19, link to another circuit;Odpalovací okruh 19, propojení s jiným okruhem
+MRS4;44;Passenger airbag, stage 2 (circuit 6), link to another circuit;Airbag spolujezdce, stupeň 2 (okruh 6), propojení s jiným okruhem
+MRS4;45;Firing circuit 7, link to another circuit;Odpalovací okruh 7, propojení s jiným okruhem
+MRS4;50;Supply voltage of the airbag unit;Napájecí napětí jednotky airbagů
+MRS4;51;Airbag warning lamp;Kontrolka airbagů
+MRS4;52;Lamp for the passenger airbag being off;Kontrolka vypnutého airbagu spolujezdce
+MRS4;60;Driver belt buckle;Zámek pásu řidiče
+MRS4;61;Passenger belt buckle;Zámek pásu spolujezdce
+MRS4;62;Belt buckle rear left;Zámek pásu vlevo vzadu
+MRS4;63;Belt buckle rear right;Zámek pásu vpravo vzadu
+MRS4;64;Belt buckle rear centre;Zámek pásu uprostřed vzadu
+MRS4;70;Seat occupancy mat;Rohož obsazení sedadla
+MRS4;71;Occupant sensor OC3;Snímač obsazení OC3
+MRS4;72;Seat back lock on the K-bus;Zajištění opěradla na sběrnici K-bus
+MRS4;73;Driver seat back lock;Zajištění opěradla řidiče
+MRS4;74;Passenger seat back lock;Zajištění opěradla spolujezdce
+MRS4;75;Rollover sensor;Snímač převrácení
+MRS4;80;Front crash sensors;Přední snímače nárazu
+MRS4;81;Crash sensor left;Snímač nárazu vlevo
+MRS4;82;Crash sensor left, wiring;Snímač nárazu vlevo, vedení
+MRS4;83;Crash sensor left, programming;Snímač nárazu vlevo, programování
+MRS4;84;Crash sensor right;Snímač nárazu vpravo
+MRS4;85;Crash sensor right, wiring;Snímač nárazu vpravo, vedení
+MRS4;86;Crash sensor right, programming;Snímač nárazu vpravo, programování
+MRS4;87;Crash sensor right, link to another line;Snímač nárazu vpravo, propojení s jiným vedením
+MRS4;88;Crash sensor left, link to another line;Snímač nárazu vlevo, propojení s jiným vedením
+MRS4;90;Coding of the airbag unit;Kódování jednotky airbagů
+MRS4;91;Crash record;Záznam nárazu
+MRS4;F0;Airbag unit, internal fault;Jednotka airbagů, vnitřní závada
+KOMBI39C;3F;Driver of the gauges;Buzení ručkových ukazatelů
+KOMBI39C;44;Oil pressure;Tlak oleje
+KOMBI39C;83;Speed output for other units (A);Výstup rychlosti pro ostatní jednotky (A)
+KOMBI39C;87;K-bus;Sběrnice K-bus
+KOMBI39C;88;I-bus;Sběrnice I-bus
+KOMBI39C;8B;Gong;Gong
+KOMBI39C;8C;Accessory position signal (terminal R);Signál první polohy klíčku (svorka R)
+KOMBI39C;8D;No valid signal from the gearbox;Chybí platný signál od převodovky
+KOMBI39C;8F;Supply voltage above 16 V;Napájecí napětí nad 16 V
+KOMBI39C;90;Ignition signal (terminal 15);Signál zapalování (svorka 15)
+KOMBI39C;BC;Brake fluid level;Hladina brzdové kapaliny
+KOMBI39C;BD;Electronic brake force distribution;Elektronické rozdělení brzdné síly
+KOMBI39C;BE;Memory of the light module;Paměť jednotky světel
+KOMBI39C;BF;Memory of the instrument cluster, coding incomplete or wrong;Paměť přístrojové desky, neúplné nebo chybné kódování
+KOMBI39C;C1;Distance signal for the speedometer;Signál ujeté dráhy pro tachometr
+KOMBI39C;C3;Engine speed signal;Signál otáček motoru
+KOMBI39C;C7;Fuel level sensor 1;Snímač hladiny paliva 1
+KOMBI39C;CD;Fuel consumption signal;Signál spotřeby paliva
+KOMBI39C;CE;Outside temperature sensor;Snímač venkovní teploty
+KOMBI39C;CF;Reset line of the service interval;Vedení pro vynulování servisního intervalu
+KOMBI39C;D3;Coolant temperature;Teplota chladicí kapaliny
+KOMBI39C;D7;Fuel level sensor 2;Snímač hladiny paliva 2
+KOMBI39C;F0;CAN bus switched off;Sběrnice CAN vypnuta
+KOMBI39C;F4;CAN messages missing;Chybí zprávy CAN
+KOMBI39C;F5;CAN message 1 of the stability system missing;Chybí zpráva CAN 1 systému stability
+KOMBI39C;F6;CAN message 1 of the engine missing;Chybí zpráva CAN 1 od motoru
+KOMBI39C;F7;CAN message 2 of the engine missing;Chybí zpráva CAN 2 od motoru
+KOMBI39C;F8;CAN message 4 of the engine missing;Chybí zpráva CAN 4 od motoru
+KOMBI39C;FB;CAN message 1 of the gearbox missing;Chybí zpráva CAN 1 od převodovky
+KOMBI39C;FC;CAN message MST1 missing;Chybí zpráva CAN MST1
+LCM_III;0A;Light module, working memory;Jednotka světel, pracovní paměť
+LCM_III;0B;Light module, program memory;Jednotka světel, paměť programu
+LCM_III;0C;Light module, stored settings;Jednotka světel, uložené nastavení
+LCM_III;0D;Doubled switch inputs contradict each other;Zdvojené vstupy spínačů si odporují
+LCM_III;0E;Lamp output status 1 always on;Stav výstupu žárovek 1 stále aktivní
+LCM_III;0F;Lamp output status 2 always on;Stav výstupu žárovek 2 stále aktivní
+LCM_III;10;Lamp output status 3 always on;Stav výstupu žárovek 3 stále aktivní
+LCM_III;11;Reserved code, group 1;Rezervovaný kód, skupina 1
+LCM_III;14;Brake light switch, open circuit;Spínač brzdových světel, přerušený obvod
+LCM_III;15;Brake light switch, shorted to ground;Spínač brzdových světel, zkrat na kostru
+LCM_III;16;Headlight levelling dial, open circuit;Ovladač sklonu světlometů, přerušený obvod
+LCM_III;17;Instrument dimmer, open circuit;Stmívač přístrojů, přerušený obvod
+LCM_III;18;No connection to the trailer module;Chybí spojení s jednotkou přívěsu
+LCM_III;19;Turn signal switch, shorted to ground;Spínač směrových světel, zkrat na kostru
+LCM_III;1A;High beam and flash switch, shorted to ground;Spínač dálkových světel a světelné houkačky, zkrat na kostru
+LCM_III;1B;Reserved code, group 2;Rezervovaný kód, skupina 2
+LCM_III;1C;Reserved code, group 2;Rezervovaný kód, skupina 2
+LCM_III;1D;Reserved code, group 2;Rezervovaný kód, skupina 2
+LCM_III;1E;Headlight levelling, driver chip;Nastavení sklonu světlometů, budicí obvod
+LCM_III;1F;Headlight levelling, motor output 2;Nastavení sklonu světlometů, výstup motoru 2
+LCM_III;20;Headlight levelling, motor output 1;Nastavení sklonu světlometů, výstup motoru 1
+LCM_III;21;Reserved code, group 3;Rezervovaný kód, skupina 3
+LCM_III;28;Oil level and temperature sensor;Snímač hladiny a teploty oleje
+LCM_III;29;Reserved code, group 4;Rezervovaný kód, skupina 4
+LCM_III;2A;Reserved code, group 4;Rezervovaný kód, skupina 4
+LCM_III;32;One battery supply missing;Chybí jedno napájení z baterie
+LCM_III;33;Accessory position signal missing (terminal R);Chybí signál první polohy klíčku (svorka R)
+LCM_III;34;Ignition signal missing (terminal 15);Chybí signál zapalování (svorka 15)
+LCM_III;35;Reserved code, group 5;Rezervovaný kód, skupina 5
+LCM_III;36;Reserved code, group 5;Rezervovaný kód, skupina 5
+LCM_III;3C;Reserved code, group 6;Rezervovaný kód, skupina 6
+LCM_III;3D;Reserved code, group 6;Rezervovaný kód, skupina 6
+LCM_III;3E;Reserved code, group 6;Rezervovaný kód, skupina 6
+LCM_III;3F;Reserved code, group 6;Rezervovaný kód, skupina 6
+LCM_III;40;Reserved code, group 6;Rezervovaný kód, skupina 6
+LCM_III;46;Headlight levelling, occasional fault of the driver;Nastavení sklonu světlometů, občasná závada buzení
+LCM_III;47;Reserved code, group 7;Rezervovaný kód, skupina 7
+LCM_III;48;Reserved code, group 7;Rezervovaný kód, skupina 7
+LCM_III;49;Reserved code, group 7;Rezervovaný kód, skupina 7
+LCM_III;50;Memory of the check control;Paměť kontrolního systému
+LCM_III;51;Armoured door open;Otevřené pancéřové dveře
+LCM_III;52;Check the brake fluid;Zkontrolovat brzdovou kapalinu
+LCM_III;53;Engine oil pressure;Tlak motorového oleje
+LCM_III;54;Coolant temperature;Teplota chladicí kapaliny
+LCM_III;55;Catalytic converter too hot;Přehřátý katalyzátor
+LCM_III;56;Injection system;Vstřikování
+LCM_III;57;Self-levelling suspension;Regulace světlé výšky
+LCM_III;58;Engine emergency mode;Nouzový režim motoru
+LCM_III;59;Gearbox emergency mode;Nouzový režim převodovky
+LCM_III;5A;Brake pads;Brzdové destičky
+LCM_III;5B;Washer fluid level;Hladina kapaliny ostřikovačů
+LCM_III;5C;Check the air supply system;Zkontrolovat přívod vzduchu
+LCM_III;5D;Check the fire extinguisher;Zkontrolovat hasicí zařízení
+LCM_III;5E;Battery of the remote key;Baterie dálkového klíče
+LCM_III;5F;Check the coolant;Zkontrolovat chladicí kapalinu
+LCM_III;60;Engine oil level;Hladina motorového oleje
+LCM_III;61;Tyre defect;Vadná pneumatika
+LCM_III;62;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;63;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;64;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;65;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;66;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;67;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;68;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;69;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;6A;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;6B;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;6C;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;6D;Reserved code, group 9;Rezervovaný kód, skupina 9
+LCM_III;6E;Reserved code, group 10;Rezervovaný kód, skupina 10
+LCM_III;78;Low beam left;Levé potkávací světlo
+LCM_III;79;Low beam right;Pravé potkávací světlo
+LCM_III;7A;Side light front left;Levé přední obrysové světlo
+LCM_III;7B;Side light front right;Pravé přední obrysové světlo
+LCM_III;7C;Turn signal front left;Levé přední směrové světlo
+LCM_III;7D;Turn signal front right;Pravé přední směrové světlo
+LCM_III;7E;Front fog light right;Pravé přední mlhové světlo
+LCM_III;7F;Front fog light left;Levé přední mlhové světlo
+LCM_III;80;High beam left;Levé dálkové světlo
+LCM_III;81;High beam right;Pravé dálkové světlo
+LCM_III;8C;Tail light left;Levé zadní světlo
+LCM_III;8D;Tail light right;Pravé zadní světlo
+LCM_III;8E;Inner tail light left;Levé vnitřní zadní světlo
+LCM_III;8F;Inner tail light right;Pravé vnitřní zadní světlo
+LCM_III;90;Turn signal rear left;Levé zadní směrové světlo
+LCM_III;91;Turn signal rear right;Pravé zadní směrové světlo
+LCM_III;92;Brake light left;Levé brzdové světlo
+LCM_III;93;Brake light right;Pravé brzdové světlo
+LCM_III;94;Rear fog light left;Levé zadní mlhové světlo
+LCM_III;95;Rear fog light right;Pravé zadní mlhové světlo
+LCM_III;96;Reversing light left;Levé couvací světlo
+LCM_III;97;Reversing light right;Pravé couvací světlo
+LCM_III;98;Third brake light;Třetí brzdové světlo
+LCM_III;99;Number plate light;Osvětlení registrační značky
+EWS3;00;Key 0 rejected, not recognised;Klíč 0 odmítnut, nerozpoznán
+EWS3;01;Key 0 rejected, wrong password;Klíč 0 odmítnut, nesprávné heslo
+EWS3;02;Key 0 rejected, wrong rolling code;Klíč 0 odmítnut, nesprávný proměnný kód
+EWS3;03;Key 0, rolling code far out of step;Klíč 0, proměnný kód se výrazně rozešel
+EWS3;0E;Rolling code for the engine, checksum wrong;Proměnný kód pro motor, chybný kontrolní součet
+EWS3;0F;Restart after power was connected;Restart po připojení napájení
+EWS3;10;Key 1 rejected, not recognised;Klíč 1 odmítnut, nerozpoznán
+EWS3;11;Key 1 rejected, wrong password;Klíč 1 odmítnut, nesprávné heslo
+EWS3;12;Key 1 rejected, wrong rolling code;Klíč 1 odmítnut, nesprávný proměnný kód
+EWS3;13;Key 1, rolling code far out of step;Klíč 1, proměnný kód se výrazně rozešel
+EWS3;1E;Rolling code for the engine lost;Proměnný kód pro motor ztracen
+EWS3;1F;Restart by the clock monitor;Restart hlídáním taktu procesoru
+EWS3;20;Key 2 rejected, not recognised;Klíč 2 odmítnut, nerozpoznán
+EWS3;21;Key 2 rejected, wrong password;Klíč 2 odmítnut, nesprávné heslo
+EWS3;22;Key 2 rejected, wrong rolling code;Klíč 2 odmítnut, nesprávný proměnný kód
+EWS3;23;Key 2, rolling code far out of step;Klíč 2, proměnný kód se výrazně rozešel
+EWS3;2F;Restart by the watchdog;Restart hlídacím obvodem
+EWS3;30;Key 3 rejected, not recognised;Klíč 3 odmítnut, nerozpoznán
+EWS3;31;Key 3 rejected, wrong password;Klíč 3 odmítnut, nesprávné heslo
+EWS3;32;Key 3 rejected, wrong rolling code;Klíč 3 odmítnut, nesprávný proměnný kód
+EWS3;33;Key 3, rolling code far out of step;Klíč 3, proměnný kód se výrazně rozešel
+EWS3;3F;Restart after an invalid instruction;Restart po neplatné instrukci
+EWS3;40;Key 4 rejected, not recognised;Klíč 4 odmítnut, nerozpoznán
+EWS3;41;Key 4 rejected, wrong password;Klíč 4 odmítnut, nesprávné heslo
+EWS3;42;Key 4 rejected, wrong rolling code;Klíč 4 odmítnut, nesprávný proměnný kód
+EWS3;43;Key 4, rolling code far out of step;Klíč 4, proměnný kód se výrazně rozešel
+EWS3;50;Key 5 rejected, not recognised;Klíč 5 odmítnut, nerozpoznán
+EWS3;51;Key 5 rejected, wrong password;Klíč 5 odmítnut, nesprávné heslo
+EWS3;52;Key 5 rejected, wrong rolling code;Klíč 5 odmítnut, nesprávný proměnný kód
+EWS3;53;Key 5, rolling code far out of step;Klíč 5, proměnný kód se výrazně rozešel
+EWS3;60;Key 6 rejected, not recognised;Klíč 6 odmítnut, nerozpoznán
+EWS3;61;Key 6 rejected, wrong password;Klíč 6 odmítnut, nesprávné heslo
+EWS3;62;Key 6 rejected, wrong rolling code;Klíč 6 odmítnut, nesprávný proměnný kód
+EWS3;63;Key 6, rolling code far out of step;Klíč 6, proměnný kód se výrazně rozešel
+EWS3;70;Key 7 rejected, not recognised;Klíč 7 odmítnut, nerozpoznán
+EWS3;71;Key 7 rejected, wrong password;Klíč 7 odmítnut, nesprávné heslo
+EWS3;72;Key 7 rejected, wrong rolling code;Klíč 7 odmítnut, nesprávný proměnný kód
+EWS3;73;Key 7, rolling code far out of step;Klíč 7, proměnný kód se výrazně rozešel
+EWS3;7F;Restart requested by the program;Restart vyvolaný programem
+EWS3;80;Key 8 rejected, not recognised;Klíč 8 odmítnut, nerozpoznán
+EWS3;81;Key 8 rejected, wrong password;Klíč 8 odmítnut, nesprávné heslo
+EWS3;82;Key 8 rejected, wrong rolling code;Klíč 8 odmítnut, nesprávný proměnný kód
+EWS3;83;Key 8, rolling code far out of step;Klíč 8, proměnný kód se výrazně rozešel
+EWS3;90;Key 9 rejected, not recognised;Klíč 9 odmítnut, nerozpoznán
+EWS3;91;Key 9 rejected, wrong password;Klíč 9 odmítnut, nesprávné heslo
+EWS3;92;Key 9 rejected, wrong rolling code;Klíč 9 odmítnut, nesprávný proměnný kód
+EWS3;93;Key 9, rolling code far out of step;Klíč 9, proměnný kód se výrazně rozešel
+EWS3;FF;Restart of the control unit;Restart řídicí jednotky
+ZKE3;01;Fuse of the rear window lifts;Pojistka zadních oken
+ZKE3;02;Fuse of the interior light;Pojistka vnitřního osvětlení
+ZKE3;03;Fuse of the alarm horn;Pojistka houkačky alarmu
+ZKE3;04;Accessory position signal at the body unit (terminal R);Signál první polohy klíčku v jednotce karoserie (svorka R)
+ZKE3;08;Coding block 0 missing;Chybí kódování, blok 0
+ZKE3;09;Coding block 1 or 2 missing;Chybí kódování, blok 1 nebo 2
+ZKE3;0A;Coding block 0 wrong;Chybné kódování, blok 0
+ZKE3;0B;Coding block 1 or 2 wrong;Chybné kódování, blok 1 nebo 2
+ZKE3;30;Wiper stalk, interval dial;Páčka stěračů, ovladač intervalu
+ZKE3;31;Wiper motor stuck, park contact or wiper relay;Zablokovaný motor stěračů, koncový kontakt nebo relé
+ZKE3;33;Washer pump, short circuit;Čerpadlo ostřikovačů, zkrat
+ZKE3;34;Wiper pressure motor, open circuit;Motor přítlaku stěračů, přerušený obvod
+ZKE3;35;Wiper pressure motor, short circuit;Motor přítlaku stěračů, zkrat
+ZKE3;36;Cam switch;Vačkový spínač
+ZKE3;37;Intensive washer, output of the relay module open;Intenzivní ostřikovač, přerušený výstup reléového modulu
+ZKE3;38;Headlight washer, output of the relay module open;Ostřikovač světlometů, přerušený výstup reléového modulu
+ZKE3;39;Relay module, relay stuck on;Reléový modul, relé trvale sepnuté
+ZKE3;40;Interior light, open circuit;Vnitřní osvětlení, přerušený obvod
+ZKE3;41;Interior light, short circuit;Vnitřní osvětlení, zkrat
+ZKE3;44;Door lock heating, open circuit;Vyhřívání zámku dveří, přerušený obvod
+ZKE3;45;Door lock heating, short circuit;Vyhřívání zámku dveří, zkrat
+ZKE3;48;Wiper stage 1, wire shorted to battery or relay 1;Stěrače, stupeň 1, zkrat na baterii nebo relé 1
+ZKE3;49;Wiper stage 1, wire open or relay 1;Stěrače, stupeň 1, přerušený vodič nebo relé 1
+ZKE3;4A;Wiper stage 2, wire shorted to battery or relay 2;Stěrače, stupeň 2, zkrat na baterii nebo relé 2
+ZKE3;4B;Wiper stage 2, wire open or relay 2;Stěrače, stupeň 2, přerušený vodič nebo relé 2
+ZKE3;50;Unlocking, relay in the body unit stuck on;Odemykání, relé v jednotce karoserie trvale sepnuté
+ZKE3;51;Unlocking, relay in the body unit stuck to ground;Odemykání, relé v jednotce karoserie trvale na kostře
+ZKE3;52;Locking, relay in the body unit stuck on;Zamykání, relé v jednotce karoserie trvale sepnuté
+ZKE3;53;Locking, relay in the body unit stuck to ground;Zamykání, relé v jednotce karoserie trvale na kostře
+ZKE3;54;Deadlocking, relay in the body unit stuck on;Zajištění zámků, relé v jednotce karoserie trvale sepnuté
+ZKE3;55;Deadlocking, relay in the body unit stuck to ground;Zajištění zámků, relé v jednotce karoserie trvale na kostře
+ZKE3;56;Tailgate release, relay in the body unit stuck on;Odemykání zadních dveří, relé v jednotce karoserie trvale sepnuté
+ZKE3;57;Tailgate release, relay in the body unit stuck to ground;Odemykání zadních dveří, relé v jednotce karoserie trvale na kostře
+ZKE3;58;Crash signal on all the time;Signál nárazu trvale aktivní
+ZKE3;59;Lock motor driver door, open circuit;Motor zámku dveří řidiče, přerušený obvod
+ZKE3;5A;Lock motor passenger door, open circuit;Motor zámku dveří spolujezdce, přerušený obvod
+ZKE3;5B;Lock motor driver door, short circuit;Motor zámku dveří řidiče, zkrat
+ZKE3;5C;Lock motor passenger door, short circuit;Motor zámku dveří spolujezdce, zkrat
+ZKE3;5D;Lock motor driver door or its feedback wire;Motor zámku dveří řidiče nebo vodič zpětného hlášení
+ZKE3;5E;Lock motor passenger door or its feedback wire;Motor zámku dveří spolujezdce nebo vodič zpětného hlášení
+ZKE3;60;Driver window, opening, relay in the door module stuck on;Okno řidiče, otevírání, relé v modulu dveří trvale sepnuté
+ZKE3;61;Driver window, opening, relay in the door module stuck to ground;Okno řidiče, otevírání, relé v modulu dveří trvale na kostře
+ZKE3;62;Driver window, closing, relay in the door module stuck on;Okno řidiče, zavírání, relé v modulu dveří trvale sepnuté
+ZKE3;63;Driver window, closing, relay in the door module stuck to ground;Okno řidiče, zavírání, relé v modulu dveří trvale na kostře
+ZKE3;64;Passenger window, opening, relay in the door module stuck on;Okno spolujezdce, otevírání, relé v modulu dveří trvale sepnuté
+ZKE3;65;Passenger window, opening, relay in the door module stuck to ground;Okno spolujezdce, otevírání, relé v modulu dveří trvale na kostře
+ZKE3;66;Passenger window, closing, relay in the door module stuck on;Okno spolujezdce, zavírání, relé v modulu dveří trvale sepnuté
+ZKE3;67;Passenger window, closing, relay in the door module stuck to ground;Okno spolujezdce, zavírání, relé v modulu dveří trvale na kostře
+ZKE3;68;Rear window driver side, opening, relay in the body unit stuck on;Zadní okno na straně řidiče, otevírání, relé v jednotce karoserie trvale sepnuté
+ZKE3;69;Rear window driver side, opening, relay in the body unit stuck to ground;Zadní okno na straně řidiče, otevírání, relé v jednotce karoserie trvale na kostře
+ZKE3;6A;Rear window driver side, closing, relay in the body unit stuck on;Zadní okno na straně řidiče, zavírání, relé v jednotce karoserie trvale sepnuté
+ZKE3;6B;Rear window driver side, closing, relay in the body unit stuck to ground;Zadní okno na straně řidiče, zavírání, relé v jednotce karoserie trvale na kostře
+ZKE3;6C;Rear window passenger side, opening, relay in the body unit stuck on;Zadní okno na straně spolujezdce, otevírání, relé v jednotce karoserie trvale sepnuté
+ZKE3;6D;Rear window passenger side, opening, relay in the body unit stuck to ground;Zadní okno na straně spolujezdce, otevírání, relé v jednotce karoserie trvale na kostře
+ZKE3;6E;Rear window passenger side, closing, relay in the body unit stuck on;Zadní okno na straně spolujezdce, zavírání, relé v jednotce karoserie trvale sepnuté
+ZKE3;6F;Rear window passenger side, closing, relay in the body unit stuck to ground;Zadní okno na straně spolujezdce, zavírání, relé v jednotce karoserie trvale na kostře
+ZKE3;70;Switch panel, own module;Panel spínačů, vlastní modul
+ZKE3;7C;Sunroof motor stuck or sunroof module defective;Zablokovaný motor střešního okna nebo vadný modul
+ZKE3;7E;Sunroof switch or its wiring;Spínač střešního okna nebo jeho vedení
+ZKE3;7F;Sunroof module, relay;Modul střešního okna, relé
+ZKE3;80;Power steering valve, open circuit;Ventil posilovače řízení, přerušený obvod
+ZKE3;81;Power steering valve, short circuit;Ventil posilovače řízení, zkrat
+ZKE3;82;Speed signal missing;Chybí signál rychlosti
+ZKE3;83;Speed signal makes no sense;Nesmyslný signál rychlosti
+ZKE3;91;Alarm horn, short circuit;Houkačka alarmu, zkrat
+ZKE3;92;Alarm tilt sensor, fuse or wiring;Snímač náklonu alarmu, pojistka nebo vedení
+ZKE3;93;Alarm light, shorted to battery;Kontrolka alarmu, zkrat na baterii
+ZKE3;94;Alarm light, open circuit or supply;Kontrolka alarmu, přerušený obvod nebo napájení
+ZKE3;95;Interior motion sensor, fuse or wiring;Snímač pohybu v interiéru, pojistka nebo vedení
+ZKE3;96;Rear interior motion sensor, fuse or wiring;Zadní snímač pohybu v interiéru, pojistka nebo vedení
+ZKE3;A0;Mirror heating driver side, open circuit;Vyhřívání zrcátka řidiče, přerušený obvod
+ZKE3;A1;Mirror heating driver side, short circuit;Vyhřívání zrcátka řidiče, zkrat
+ZKE3;A2;Mirror heating passenger side, open circuit;Vyhřívání zrcátka spolujezdce, přerušený obvod
+ZKE3;A3;Mirror heating passenger side, short circuit;Vyhřívání zrcátka spolujezdce, zkrat
+ZKE3;A4;Mirror driver side, vertical position sensor;Zrcátko řidiče, snímač svislé polohy
+ZKE3;A5;Mirror driver side, horizontal position sensor;Zrcátko řidiče, snímač vodorovné polohy
+ZKE3;A6;Mirror passenger side, vertical position sensor;Zrcátko spolujezdce, snímač svislé polohy
+ZKE3;A7;Mirror passenger side, horizontal position sensor;Zrcátko spolujezdce, snímač vodorovné polohy
+ZKE3;A8;Mirror driver side, vertical motor, open circuit;Zrcátko řidiče, motor svislého pohybu, přerušený obvod
+ZKE3;A9;Mirror driver side, vertical motor, short circuit;Zrcátko řidiče, motor svislého pohybu, zkrat
+ZKE3;AA;Mirror driver side, horizontal motor, open circuit;Zrcátko řidiče, motor vodorovného pohybu, přerušený obvod
+ZKE3;AB;Mirror driver side, horizontal motor, short circuit;Zrcátko řidiče, motor vodorovného pohybu, zkrat
+ZKE3;AC;Mirror passenger side, vertical motor, open circuit;Zrcátko spolujezdce, motor svislého pohybu, přerušený obvod
+ZKE3;AD;Mirror passenger side, vertical motor, short circuit;Zrcátko spolujezdce, motor svislého pohybu, zkrat
+ZKE3;AE;Mirror passenger side, horizontal motor, open circuit;Zrcátko spolujezdce, motor vodorovného pohybu, přerušený obvod
+ZKE3;AF;Mirror passenger side, horizontal motor, short circuit;Zrcátko spolujezdce, motor vodorovného pohybu, zkrat
+ZKE3;B0;Mirror driver side, folding motor, open circuit;Zrcátko řidiče, motor sklápění, přerušený obvod
+ZKE3;B1;Mirror driver side, folding motor, short circuit;Zrcátko řidiče, motor sklápění, zkrat
+ZKE3;B2;Mirror passenger side, folding motor, open circuit;Zrcátko spolujezdce, motor sklápění, přerušený obvod
+ZKE3;B3;Mirror passenger side, folding motor, short circuit;Zrcátko spolujezdce, motor sklápění, zkrat
+ZKE3;C0;Driver seat, fore and aft, no position signal;Sedadlo řidiče, podélné nastavení, chybí signál polohy
+ZKE3;C1;Driver seat, fore and aft, short circuit;Sedadlo řidiče, podélné nastavení, zkrat
+ZKE3;C2;Driver seat, fore and aft, stuck at the front;Sedadlo řidiče, podélné nastavení, zablokováno vpředu
+ZKE3;C3;Driver seat, fore and aft, stuck at the rear;Sedadlo řidiče, podélné nastavení, zablokováno vzadu
+ZKE3;C4;Driver seat, height, no position signal;Sedadlo řidiče, nastavení výšky, chybí signál polohy
+ZKE3;C5;Driver seat, height, short circuit;Sedadlo řidiče, nastavení výšky, zkrat
+ZKE3;C6;Driver seat, height, stuck at the top;Sedadlo řidiče, nastavení výšky, zablokováno nahoře
+ZKE3;C7;Driver seat, height, stuck at the bottom;Sedadlo řidiče, nastavení výšky, zablokováno dole
+ZKE3;C8;Driver seat, cushion tilt, no position signal;Sedadlo řidiče, sklon sedáku, chybí signál polohy
+ZKE3;C9;Driver seat, cushion tilt, short circuit;Sedadlo řidiče, sklon sedáku, zkrat
+ZKE3;CA;Driver seat, cushion tilt, stuck at the top;Sedadlo řidiče, sklon sedáku, zablokováno nahoře
+ZKE3;CB;Driver seat, cushion tilt, stuck at the bottom;Sedadlo řidiče, sklon sedáku, zablokováno dole
+ZKE3;CC;Driver seat, back rest, no position signal;Sedadlo řidiče, sklon opěradla, chybí signál polohy
+ZKE3;CD;Driver seat, back rest, short circuit;Sedadlo řidiče, sklon opěradla, zkrat
+ZKE3;CE;Driver seat, back rest, stuck at the front;Sedadlo řidiče, sklon opěradla, zablokováno vpředu
+ZKE3;CF;Driver seat, back rest, stuck at the rear;Sedadlo řidiče, sklon opěradla, zablokováno vzadu
+ZKE3;D0;Driver seat, head rest, no position signal;Sedadlo řidiče, opěrka hlavy, chybí signál polohy
+ZKE3;D1;Driver seat, head rest, short circuit;Sedadlo řidiče, opěrka hlavy, zkrat
+ZKE3;D2;Driver seat, head rest, stuck at the top;Sedadlo řidiče, opěrka hlavy, zablokováno nahoře
+ZKE3;D3;Driver seat, head rest, stuck at the bottom;Sedadlo řidiče, opěrka hlavy, zablokováno dole
+ZKE3;D4;Driver seat, cushion depth, no position signal;Sedadlo řidiče, délka sedáku, chybí signál polohy
+ZKE3;D5;Driver seat, cushion depth, short circuit;Sedadlo řidiče, délka sedáku, zkrat
+ZKE3;D6;Driver seat, cushion depth, stuck at the top;Sedadlo řidiče, délka sedáku, zablokováno nahoře
+ZKE3;D7;Driver seat, cushion depth, stuck at the bottom;Sedadlo řidiče, délka sedáku, zablokováno dole
+ZKE3;D8;Driver seat, upper back rest, no position signal;Sedadlo řidiče, horní část opěradla, chybí signál polohy
+ZKE3;D9;Driver seat, upper back rest, short circuit;Sedadlo řidiče, horní část opěradla, zkrat
+ZKE3;DA;Driver seat, upper back rest, stuck at the front;Sedadlo řidiče, horní část opěradla, zablokováno vpředu
+ZKE3;DB;Driver seat, upper back rest, stuck at the rear;Sedadlo řidiče, horní část opěradla, zablokováno vzadu
+ZKE3;DC;Steering column, tilt, no position signal;Sloupek řízení, nastavení výšky, chybí signál polohy
+ZKE3;DD;Steering column, tilt, short circuit;Sloupek řízení, nastavení výšky, zkrat
+ZKE3;DE;Steering column, tilt, stuck at the top;Sloupek řízení, nastavení výšky, zablokováno nahoře
+ZKE3;DF;Steering column, tilt, stuck at the bottom;Sloupek řízení, nastavení výšky, zablokováno dole
+ZKE3;E0;Steering column, reach, no position signal;Sloupek řízení, podélné nastavení, chybí signál polohy
+ZKE3;E1;Steering column, reach, short circuit;Sloupek řízení, podélné nastavení, zkrat
+ZKE3;E2;Steering column, reach, stuck at the front;Sloupek řízení, podélné nastavení, zablokováno vpředu
+ZKE3;E3;Steering column, reach, stuck at the rear;Sloupek řízení, podélné nastavení, zablokováno vzadu
+ZKE3;E4;Passenger seat, fore and aft, no position signal;Sedadlo spolujezdce, podélné nastavení, chybí signál polohy
+ZKE3;E5;Passenger seat, fore and aft, short circuit;Sedadlo spolujezdce, podélné nastavení, zkrat
+ZKE3;E6;Passenger seat, fore and aft, stuck at the front;Sedadlo spolujezdce, podélné nastavení, zablokováno vpředu
+ZKE3;E7;Passenger seat, fore and aft, stuck at the rear;Sedadlo spolujezdce, podélné nastavení, zablokováno vzadu
+ZKE3;E8;Passenger seat, height, no position signal;Sedadlo spolujezdce, nastavení výšky, chybí signál polohy
+ZKE3;E9;Passenger seat, height, short circuit;Sedadlo spolujezdce, nastavení výšky, zkrat
+ZKE3;EA;Passenger seat, height, stuck at the top;Sedadlo spolujezdce, nastavení výšky, zablokováno nahoře
+ZKE3;EB;Passenger seat, height, stuck at the bottom;Sedadlo spolujezdce, nastavení výšky, zablokováno dole
+ZKE3;EC;Passenger seat, cushion tilt, no position signal;Sedadlo spolujezdce, sklon sedáku, chybí signál polohy
+ZKE3;ED;Passenger seat, cushion tilt, short circuit;Sedadlo spolujezdce, sklon sedáku, zkrat
+ZKE3;EE;Passenger seat, cushion tilt, stuck at the top;Sedadlo spolujezdce, sklon sedáku, zablokováno nahoře
+ZKE3;EF;Passenger seat, cushion tilt, stuck at the bottom;Sedadlo spolujezdce, sklon sedáku, zablokováno dole
+ZKE3;F0;Passenger seat, back rest, no position signal;Sedadlo spolujezdce, sklon opěradla, chybí signál polohy
+ZKE3;F1;Passenger seat, back rest, short circuit;Sedadlo spolujezdce, sklon opěradla, zkrat
+ZKE3;F2;Passenger seat, back rest, stuck at the front;Sedadlo spolujezdce, sklon opěradla, zablokováno vpředu
+ZKE3;F3;Passenger seat, back rest, stuck at the rear;Sedadlo spolujezdce, sklon opěradla, zablokováno vzadu
+ZKE3;F4;Passenger seat, head rest, no position signal;Sedadlo spolujezdce, opěrka hlavy, chybí signál polohy
+ZKE3;F5;Passenger seat, head rest, short circuit;Sedadlo spolujezdce, opěrka hlavy, zkrat
+ZKE3;F6;Passenger seat, head rest, stuck at the top;Sedadlo spolujezdce, opěrka hlavy, zablokováno nahoře
+ZKE3;F7;Passenger seat, head rest, stuck at the bottom;Sedadlo spolujezdce, opěrka hlavy, zablokováno dole
+ZKE3;F8;Passenger seat, cushion depth, no position signal;Sedadlo spolujezdce, délka sedáku, chybí signál polohy
+ZKE3;F9;Passenger seat, cushion depth, short circuit;Sedadlo spolujezdce, délka sedáku, zkrat
+ZKE3;FA;Passenger seat, cushion depth, stuck at the top;Sedadlo spolujezdce, délka sedáku, zablokováno nahoře
+ZKE3;FB;Passenger seat, cushion depth, stuck at the bottom;Sedadlo spolujezdce, délka sedáku, zablokováno dole
+ZKE3;FC;Passenger seat, upper back rest, no position signal;Sedadlo spolujezdce, horní část opěradla, chybí signál polohy
+ZKE3;FD;Passenger seat, upper back rest, short circuit;Sedadlo spolujezdce, horní část opěradla, zkrat
+ZKE3;FE;Passenger seat, upper back rest, stuck at the front;Sedadlo spolujezdce, horní část opěradla, zablokováno vpředu
+ZKE3;FF;Passenger seat, upper back rest, stuck at the rear;Sedadlo spolujezdce, horní část opěradla, zablokováno vzadu
+IHKA39_5;00;Flap motor, face vents;Motor klapky středních výdechů
+IHKA39_5;01;Flap motor, ram air;Motor klapky náporového vzduchu
+IHKA39_5;02;Flap motor, footwell;Motor klapky prostoru nohou
+IHKA39_5;03;Flap motor, windscreen;Motor klapky čelního skla
+IHKA39_5;04;Flap motor, rear passengers;Motor klapky zadního prostoru
+IHKA39_5;05;Flap motor, fresh air and recirculation;Motor klapky čerstvého vzduchu a vnitřního okruhu
+IHKA39_5;06;Spare flap motor;Rezervní motor klapky
+IHKA39_5;07;Blower control voltage;Řídicí napětí ventilátoru
+IHKA39_5;08;Inside temperature sensor in the control panel;Snímač vnitřní teploty v ovládacím panelu
+IHKA39_5;09;Light sensor in the control panel;Snímač světla v ovládacím panelu
+IHKA39_5;0A;Air quality sensor (AUC);Snímač kvality vzduchu (AUC)
+IHKA39_5;0B;Heater core temperature sensor, right;Snímač teploty výměníku topení vpravo
+IHKA39_5;0C;Heat store temperature sensor;Snímač teploty zásobníku tepla
+IHKA39_5;0D;Window mist sensor;Snímač zamlžení skla
+IHKA39_5;0E;Temperature dial for the rear passengers;Ovladač teploty pro zadní prostor
+IHKA39_5;0F;Rear blower;Zadní ventilátor
+IHKA39_5;10;Battery supply;Napájení z baterie
+IHKA39_5;11;Sun sensor, right;Snímač slunečního svitu vpravo
+IHKA39_5;12;Evaporator temperature sensor;Snímač teploty výparníku
+IHKA39_5;13;Heater core temperature sensor, left;Snímač teploty výměníku topení vlevo
+IHKA39_5;14;Sun sensor, left;Snímač slunečního svitu vlevo
+IHKA39_5;15;A/C pressure sensor;Snímač tlaku klimatizace
+IHKA39_5;16;Supply of the rear temperature dial;Napájení ovladače teploty zadního prostoru
+IHKA39_5;17;Heating of the air quality sensor;Vyhřívání snímače kvality vzduchu
+IHKA39_5;18;Relay of the auxiliary fan;Relé přídavného ventilátoru
+IHKA39_5;19;Relay of the washer jet heating;Relé vyhřívání trysek ostřikovačů
+IHKA39_5;1A;Relay of the rear window heating;Relé vyhřívání zadního skla
+IHKA39_5;1B;A/C compressor clutch;Spojka kompresoru klimatizace
+IHKA39_5;1C;Not used (28);Nepoužito (28)
+IHKA39_5;1D;Not used (29);Nepoužito (29)
+IHKA39_5;1E;Auxiliary water pump;Přídavné vodní čerpadlo
+IHKA39_5;1F;Water valve, left;Vodní ventil vlevo
+IHKA39_5;20;Water valve, right;Vodní ventil vpravo
+IHKA39_5;21;Valve of the parking heater or the heat store;Ventil nezávislého topení nebo zásobníku tepla
+IHKA39_5;22;Not used (34);Nepoužito (34)
+IHKA39_5;23;Blower control voltage, output;Řídicí napětí ventilátoru, výstup
+IHKA39_5;24;Heating control output, left;Výstup regulace topení vlevo
+IHKA39_5;25;Heating control output, right;Výstup regulace topení vpravo
+IHKA39_5;26;Heater core setpoint, left;Požadovaná teplota výměníku vlevo
+IHKA39_5;27;Heater core setpoint, right;Požadovaná teplota výměníku vpravo
+IHKA39_5;28;Outside temperature;Venkovní teplota
+IHKA39_5;29;Road speed;Rychlost vozu
+IHKA39_5;2A;Coolant temperature;Teplota chladicí kapaliny
+IHKA39_5;2B;Engine speed;Otáčky motoru
+IHKA39_5;2C;Instrument lighting signal;Signál osvětlení přístrojů
+IHKA39_5;2D;Display backlight;Podsvícení displeje
+IHKA39_5;2E;Shut-off valve of the heat store;Uzavírací ventil zásobníku tepla
+IHKA39_5;2F;Engine running signal;Signál běžícího motoru
+IHKA39_5;30;Parking ventilation;Nezávislé větrání
+IHKA39_5;31;Parking heater;Nezávislé topení
+IHKA39_5;32;Auxiliary heater;Přídavné topení
+IHKA39_5;33;Fan of the inside temperature sensor;Ventilátorek snímače vnitřní teploty
+IHKA39_5;34;Energy saving mode is on;Zapnutý režim úspory energie
+LWS5_1B;01;Battery supply;Napájení z baterie
+LWS5_1B;02;Sensor current out of range;Proud snímače mimo rozsah
+LWS5_1B;03;Both sliders disagree, normal operation;Oba jezdce se neshodují, běžný provoz
+LWS5_1B;04;Both sliders disagree, during calibration;Oba jezdce se neshodují, při kalibraci
+LWS5_1B;05;Stored settings damaged;Poškozené uložené nastavení
+LWS5_1B;06;Signal converter defective;Vadný převodník signálu
+LWS5_1B;07;Program memory check failed;Neúspěšná kontrola paměti programu
+LWS5_1B;08;Working memory check failed;Neúspěšná kontrola pracovní paměti
+LWS5_1B;09;No message from the stability system;Chybí zpráva systému stability
+LWS5_1B;0A;Wrong CAN version;Nesprávná verze CAN
+LWS5_1B;0B;Wrong sensor number;Nesprávné číslo snímače
+LWS5_1B;0C;CAN bus switched off;Sběrnice CAN vypnuta
+LWS5_1B;0D;Steering angle changes too fast;Úhel volantu se mění příliš rychle
+LWS5_1B;0E;Steering angle beyond the end stop;Úhel volantu za krajní polohou
+LWS5_1B;0F;Program error in the sensor;Chyba programu snímače
+LWS5_1B;10;Restart by the watchdog;Restart hlídacím obvodem
