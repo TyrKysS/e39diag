@@ -1,15 +1,16 @@
 """Live values of the DSC and the steering angle sensor, read by BMW's own status jobs.
 
-Only the read requests listed in modules.LIVE_READS reach the car. The units are
-identified once per connection, and only the versions of the reference car are read.
+Only the read requests listed in modules.LIVE_READS reach the car. The version of a
+unit is found once per connection, and only the versions of the reference car are read.
 """
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import modules
+from . import ds2, modules
 from .best2 import Best2Error, Interpreter, NoAnswer, Program
 from .modules import SGBD_DIR, CarLink, find_file
 from .sgbd import SgbdError
@@ -18,6 +19,14 @@ from .transport import Transport
 DSC, LWS = 0x56, 0x57
 # The versions whose replies the jobs below were checked for.
 VARIANTS = {DSC: "DSC57", LWS: "LWS5_1B"}
+# A status read needs an ident before it. On the car the steering angle sensor refused the read
+# (B0) from about 6 s after its ident on, and the DSC was silent after a few minutes without
+# requests. BMW's jobs send the ident every time. The DSC, asked several times a second, stays
+# ready without it. Seconds since the last reply for which the ident is not sent again:
+IDENT_VALID = {DSC: 1.5, LWS: 0.0}
+# The sensor misses a request that comes less than 5 ms after a reply of the engine; 30 ms was enough.
+LINE_PAUSE = 0.03
+SHOW_AFTER = 2  # failed reads of one job in a row before it is reported
 
 
 @dataclass(frozen=True)
@@ -45,14 +54,15 @@ class Channel:
     label: dict[str, str]
     unit: dict[str, str]
     switch: bool = False
+    inverted: bool = False  # the unit reports 1 at rest
 
 
 def _value(name, job, result, en, cs, unit_en="", unit_cs=None):
     return Channel(name, job, result, {"en": en, "cs": cs}, {"en": unit_en, "cs": unit_cs or unit_en})
 
 
-def _switch(name, result, en, cs):
-    return Channel(name, "dsc_digital", result, {"en": en, "cs": cs}, {"en": "", "cs": ""}, switch=True)
+def _switch(name, result, en, cs, inverted=False):
+    return Channel(name, "dsc_digital", result, {"en": en, "cs": cs}, {"en": "", "cs": ""}, True, inverted)
 
 
 CHANNELS = {c.name: c for c in [
@@ -72,7 +82,8 @@ CHANNELS = {c.name: c for c in [
     _value("dsc.wheel_rl", "dsc_speed", "STAT_RAD_GESCHW_HL_WERT", "Rear left wheel", "Levé zadní kolo", "km/h"),
     _value("dsc.wheel_rr", "dsc_speed", "STAT_RAD_GESCHW_HR_WERT", "Rear right wheel", "Pravé zadní kolo", "km/h"),
     _switch("dsc.brake_light", "STAT_BREMSLICHT_SCHALTER_EIN", "Brake light switch", "Spínač brzdových světel"),
-    _switch("dsc.brake", "STAT_BREMSSCHALTER_EIN", "Brake pedal switch", "Spínač brzdového pedálu"),
+    _switch("dsc.brake", "STAT_BREMSSCHALTER_EIN", "Brake pedal switch", "Spínač brzdového pedálu",
+            inverted=True),  # on the car: 1 with the pedal released, 0 with it pressed
     _switch("dsc.handbrake", "STAT_HANDBREMSSCHALTER_EIN", "Handbrake switch", "Spínač ruční brzdy"),
     _switch("dsc.button", "STAT_PASSIVTASTER_EIN", "DSC button", "Tlačítko DSC"),
     _switch("dsc.pump", "STAT_PUMPENMOTOR_EIN", "Pump motor", "Motor čerpadla"),
@@ -86,24 +97,36 @@ CHANNELS = {c.name: c for c in [
 
 
 class UnitLink(CarLink):
-    """Asks for the ident only once: every status job starts with it, and the unit does not change."""
+    """Every status job starts with the ident; it is left out while the unit is known to be ready."""
 
     def __init__(self, t: Transport, addr: int):
         super().__init__(t, addr)
         self.ident: bytes | None = None
+        self.heard = 0.0  # when the unit last replied
+        self.pause = LINE_PAUSE
+
+    def set_parameters(self, values: list[int]) -> None:
+        super().set_parameters(values)
+        self.pause = max(self.pause, LINE_PAUSE)
+
+    def line_used(self) -> None:
+        """Another unit has just been talking, so the next request waits for the pause."""
+        self._last = time.monotonic()
 
     def transmit(self, request: bytes) -> bytes:
         is_ident = request[2:] == b"\x00"
-        if is_ident and self.ident:
+        if is_ident and self.ident and time.monotonic() - self.heard < IDENT_VALID[self.addr]:
             return self.ident
+        ident, self.ident = self.ident, None  # after a failure the next job starts with a new one
         reply = super().transmit(request)
         del self.log[:-20]  # read for hours, so only the latest is kept
-        if is_ident:
-            self.ident = reply
-        else:
-            job = next((j for j in JOBS.values() if j.addr == self.addr and j.request == request[2:]), None)
-            if job and len(reply) - 4 < job.data:
-                raise NoAnswer("reply is too short")
+        job = next((j for j in JOBS.values() if j.addr == self.addr and j.request == request[2:]), None)
+        if job and reply[2] != ds2.STATUS_OK:
+            raise NoAnswer("the unit refused the request")
+        if job and len(reply) - 4 < job.data:
+            raise NoAnswer("reply is too short")
+        self.ident = reply if is_ident else ident
+        self.heard = time.monotonic()
         return reply
 
 
@@ -115,6 +138,12 @@ class ChassisReader:
         self.units: dict[int, Interpreter] = {}
         self.variants: dict[int, str] = {}
         self.errors: dict[int, str] = {}
+        self._failed: dict[str, tuple[int, str]] = {}  # job -> failures in a row, the last reason
+
+    @property
+    def failing(self) -> dict[int, str]:
+        """Units whose reads keep failing. A single missed reply is not worth reporting."""
+        return {JOBS[k].addr: e for k, (n, e) in self._failed.items() if n >= SHOW_AFTER}
 
     def _unit(self, addr: int) -> Interpreter | None:
         """The program of a unit, or None when the unit cannot be read."""
@@ -141,12 +170,25 @@ class ChassisReader:
     def read(self, key: str) -> dict[str, float | None]:
         """Values of one job by channel name; empty when its unit cannot be read.
 
-        Raises NoAnswer when a readable unit did not answer this time.
+        A single failure also gives nothing, so the last values stay. When the failures go on,
+        the values are None: old ones must not look like live ones.
         """
+        try:
+            values = self._read(key)
+        except NoAnswer as e:  # a passing problem: the unit stays readable
+            self.t.log.note(f"chassis {key}: {e}")
+            count = self._failed.get(key, (0, ""))[0] + 1
+            self._failed[key] = count, str(e)
+            return {c.name: None for c in CHANNELS.values() if c.job == key} if count >= SHOW_AFTER else {}
+        self._failed.pop(key, None)
+        return values
+
+    def _read(self, key: str) -> dict[str, float | None]:
         job = JOBS[key]
         unit = self._unit(job.addr)
         if unit is None:
             return {}
+        unit.link.line_used()
         try:
             sets = unit.run(job.name)
         except Best2Error as e:
@@ -158,5 +200,5 @@ class ChassisReader:
         for c in CHANNELS.values():
             if c.job == key:
                 v = results.get(c.result)
-                values[c.name] = None if v is None else round(float(v), 4)
+                values[c.name] = None if v is None else 1.0 - bool(v) if c.inverted else round(float(v), 4)
         return values

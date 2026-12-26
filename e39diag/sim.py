@@ -75,7 +75,8 @@ def chassis_reply(addr: int, data: bytes) -> str | None:
         angle = steps if c["angle"] >= 0 else 0x8000 | max(steps - 1, 0)
         return (b"\x00\x00" + angle.to_bytes(2, "little") + le(c["yaw"], 0.1358) + le(c["pressure"], 0.3255)
                 + bytes([round(c["lateral"] / 0.192) & 0xFF, 0, 196 if c["brake"] else 0, 197, 255])).hex(" ")
-    return (b"\x00\x00" + bytes([0, 0x01 if c["brake"] else 0, 0, 0, 0, 0])).hex(" ")
+    # the pedal switch reads 1 at rest, the valve relay is on
+    return (b"\x02\x00" + bytes([0x10 if c["brake"] else 0x18, 0x01 if c["brake"] else 0, 0, 0, 0, 0])).hex(" ")
 
 
 def module_reply(raw: bytes, cleared: set[int]) -> bytes:

@@ -24,7 +24,7 @@ from .best2 import Best2Error, NoAnswer
 from .dde import MAX_PER_REQUEST, Dde, Fault
 from .defs import Definitions
 from .ds2 import Ds2Error
-from .kwp import KwpError, KwpTimeout
+from .kwp import STAR_PAUSE, KwpError, KwpTimeout
 from .log import CommLog
 from .sgbd import SgbdError
 from .transport import Transport, TransportError
@@ -487,19 +487,13 @@ class Session:
         keys = [k for k in dict.fromkeys(chassis.CHANNELS[n].job for n in names)
                 if chassis.JOBS[k].addr not in reader.errors]
         values: dict[str, float | None] = {}
-        error = ""
         if keys:
             # The steering angle is the value that changes fastest, so it is read twice as often.
             order = [k for k in keys for _ in range(2 if k == "dsc_analog" else 1)]
-            key = order[turn % len(order)]
-            try:
-                values = reader.read(key)
-            except NoAnswer as e:  # a passing problem: the unit stays readable
-                self.log.note(f"chassis {key}: {e}")
-                error = str(e)
+            values = reader.read(order[turn % len(order)])
         with self._lock:
             self.chassis = {"variants": {f"{a:02X}": v for a, v in reader.variants.items()},
-                            "errors": {f"{a:02X}": e for a, e in reader.errors.items()}, "last_error": error}
+                            "errors": {f"{a:02X}": e for a, e in (reader.failing | reader.errors).items()}}
         return values
 
     def _poll(self, dde: Dde) -> None:
@@ -562,6 +556,8 @@ class Session:
             now = time.monotonic()
             self._publish(t, values, 1 / max(now - last, 1e-3), dde)
             last = now
+            if wheel:  # the engine misses a request that comes right after the reply of another unit
+                self._stop.wait(STAR_PAUSE)
 
     def _publish(self, t: float, values: dict[str, float | None], rate: float, dde: Dde) -> None:
         with self._lock:

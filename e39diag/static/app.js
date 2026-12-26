@@ -156,7 +156,6 @@ function drawChassis() {
   for (const [n, value] of [...wheelCells, ...chassisCells]) value.textContent = show(n);
   for (const [n, item] of switchCells) item.classList.toggle("on", latest.get(n) === 1);
   const c = status?.chassis ?? {}, problems = Object.entries(c.errors ?? {}).map(([addr, e]) => T.chassisFail(T.chassisUnits[addr] ?? addr, T.errors[e] ?? e));
-  if (c.last_error) problems.push(T.chassisNow(T.errors[c.last_error] ?? c.last_error));
   $("chassis-note").textContent = problems.join(" ");
   $("chassis-note").classList.toggle("bad", problems.length > 0);
   chassisCharts.draw();

@@ -1,5 +1,7 @@
 """Live values of the DSC and the steering angle sensor."""
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -43,13 +45,94 @@ class Counting(SimTransport):
             self._rx = ds2.build_frame(0x56, b"\xa0\x00\x00")  # two bytes where the job reads thirteen
 
 
-def test_the_ident_is_asked_for_once():
+def test_the_dsc_is_identified_again_after_a_break():
     t = Counting()
     link = UnitLink(t, 0x56)
     first = link.transmit(bytes.fromhex("56 04 00"))
     assert link.transmit(bytes.fromhex("56 04 00")) == first
     link.transmit(bytes.fromhex("56 05 0b 01"))
     assert t.sent == ["56 04 00", "56 05 0b 01"]
+    link.heard -= 10  # another tab was open meanwhile
+    link.transmit(bytes.fromhex("56 04 00"))
+    assert t.sent[2:] == ["56 04 00"]
+
+
+class LikeTheCar(SimTransport):
+    """Behaves the way the car did in the log of 26. 12. 2026."""
+
+    def __init__(self):
+        super().__init__(SimDde(defs=DEFS), modules=True)
+        self.last, self.replied, self.ready, self.ignored = 0, 0.0, set(), []
+
+    def write(self, data, byte_gap=0.0):
+        unit, gap = data[0], time.monotonic() - self.replied
+        super().write(data, byte_gap)
+        if unit != self.last and gap < 0.005:  # too soon after the reply of another unit
+            self.ignored.append(data.hex(" "))
+            self._rx = b""
+        elif unit in (0x56, 0x57) and data[2] == 0:
+            self.ready.add(unit)
+        elif unit == 0x57 and data[2] == 0x1B:
+            if unit not in self.ready:
+                self._rx = bytes.fromhex("57 04 b0 e3")
+            self.ready.discard(unit)
+        if self._rx:
+            self.last = unit
+
+    def read(self, n, timeout):
+        out = super().read(n, timeout)
+        self.replied = time.monotonic()
+        return out
+
+
+@BMW_FILES
+def test_no_request_is_lost_between_the_engine_and_the_chassis_units(tmp_path):
+    car = LikeTheCar()
+    session = Session(DEFS, lambda: car, tmp_path / "recordings", simulated=True)
+    session.select(["dzmNmit", *chassis.CHANNELS])
+    session.start()
+    try:
+        until(lambda: session._seq > 25, 20)
+        status = session.status()
+        assert car.ignored == [] and status["missed"] == 0
+        assert status["chassis"] == {"variants": {"56": "DSC57", "57": "LWS5_1B"}, "errors": {}}
+        assert session._latest["lws.angle"] is not None
+        assert "refused" not in session.log.recent() and "refused" not in car.log.recent()
+    finally:
+        session.stop()
+
+
+@BMW_FILES
+def test_a_unit_is_reported_only_when_it_keeps_failing():
+    t = SimTransport(SimDde(), modules=True)
+    reader = ChassisReader(t)
+    assert reader.read("lws_online")["lws.angle"] is not None
+    write, refuse = t.write, True
+
+    def refusing(data, byte_gap=0.0):
+        write(data, byte_gap)
+        if refuse and data[2] == 0x1B:
+            t._rx = bytes.fromhex("57 04 b0 e3")
+
+    t.write = refusing
+    assert reader.read("lws_online") == {} and reader.failing == {}
+    assert reader.read("lws_online") == {"lws.angle": None, "lws.rate": None, "lws.speed": None}
+    assert reader.failing == {0x57: "the unit refused the request"}
+    refuse = False
+    assert reader.read("lws_online")["lws.angle"] is not None and reader.failing == {}
+
+
+@BMW_FILES
+@pytest.mark.parametrize("reply, pressed", [
+    ("56 10 a0 02 00 18 00 00 00 00 00 00 00 ff ff fc", 0),
+    ("56 10 a0 02 00 10 01 00 00 00 00 00 00 ff ff f5", 1),
+])
+def test_brake_switches_as_the_car_sent_them(monkeypatch, reply, pressed):
+    real = sim.module_reply
+    monkeypatch.setattr(sim, "module_reply", lambda raw, cleared: bytes.fromhex(reply)
+                        if raw[:4] == b"\x56\x05\x0b\x02" else real(raw, cleared))
+    values = ChassisReader(SimTransport(SimDde(), modules=True)).read("dsc_digital")
+    assert values["dsc.brake"] == values["dsc.brake_light"] == pressed and values["dsc.relay"] == 1
 
 
 def test_a_short_reply_is_not_read_as_zeros():
@@ -72,7 +155,7 @@ def test_values_are_read_by_the_bmw_jobs(monkeypatch, angle):
     assert values["lws.rate"] == pytest.approx(-20, abs=0.05) and values["lws.speed"] == 30
     assert values["dsc.yaw"] == pytest.approx(2.5, abs=0.1) and values["dsc.lateral"] == pytest.approx(1.2, abs=0.1)
     assert values["dsc.pressure"] == pytest.approx(8, abs=0.2)
-    assert values["dsc.brake_light"] == 1 and values["dsc.handbrake"] == 0
+    assert values["dsc.brake_light"] == values["dsc.brake"] == 1 and values["dsc.handbrake"] == 0
     assert 25 < values["dsc.wheel_fl"] < 35 and 13 < values["dsc.ignition"] < 15
 
 
