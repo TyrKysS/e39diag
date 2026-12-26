@@ -97,19 +97,31 @@ def module_reply(raw: bytes, cleared: set[int]) -> bytes:
     return ds2.build_frame(addr, b"\xff" if reply is None else b"\xa0" + bytes.fromhex(reply))
 
 
+START_AT, CRANKING = 2.0, 1.5  # seconds
+
+
+def ramp(t: float, start: float, length: float) -> float:
+    """0 before start, 1 after start + length, smooth in between."""
+    x = min(1.0, max(0.0, (t - start) / length))
+    return x * x * (3 - 2 * x)
+
+
 def engine(t: float) -> dict[str, float]:
-    """An invented engine: idles, then is revved every 20 seconds."""
+    """An invented drive: the engine is started, idles, then the car pulls away with full throttle every 20 seconds."""
     phase = t % 20
-    pedal = 100 * math.exp(-((phase - 12) / 2.2) ** 2)
-    load = 100 * math.exp(-((phase - 13) / 2.6) ** 2)  # turbo and revs lag the pedal
+    pedal = 100 * (ramp(phase, 7, 1) - ramp(phase, 14, 1))
+    load = 100 * (ramp(phase, 7.5, 2.5) - ramp(phase, 14, 2.5))  # turbo and revs lag the pedal
     rpm = 760 + 27 * load + 6 * math.sin(t * 5)
+    if t < START_AT + CRANKING:
+        rpm = 0 if t < START_AT else 240
     values = {
         "dzmNmit": rpm, "mrmPWGfi": pedal, "mrmM_EAKT": 7 + pedal * 0.4,
         "ldmP_Lsoll": 1010 + 11.5 * pedal, "ldmP_Llin": 985 + 11 * load + 5 * math.sin(t * 3),
-        "zumPQsoll": 290 + 9.5 * pedal, "anmKDF": 288 + 9.2 * load + 6 * math.sin(t * 7),
+        "zumPQsoll": 290 + 10.6 * pedal, "anmVDF": 4.0 - 0.002 * load,
+        "anmKDF": (288 + 10.5 * load + 6 * math.sin(t * 7)) * ramp(t, START_AT, 0.8),
         "armM_Lsoll": 340 + 5 * pedal, "armM_List": 420 + 4.6 * load + 4 * math.sin(t * 4),
-        "anmWTF": 88 - 70 * math.exp(-t / 240), "anmLTF": 24,
-        "anmUBT": 14.1 + 0.05 * math.sin(t), "fgmFGAKT": 0, "fbmBSTZ_UB": 1234.5,
+        "anmWTF": 88 - 70 * math.exp(-t / 60), "anmLTF": 24,
+        "anmUBT": 14.1 + 0.05 * math.sin(t), "fgmFGAKT": load, "fbmBSTZ_UB": 1234.5,
     }
     for i, base in enumerate((0.4, -0.7, 0.2, 1.6, -1.1, -0.4), start=1):
         values[f"dzmzMk{i}"] = base + 0.12 * math.sin(t * 2 + i)

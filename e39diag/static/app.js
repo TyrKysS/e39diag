@@ -25,8 +25,8 @@ const WINDOW = 60; // seconds shown in the live charts
 const defs = await (await fetch("/api/definitions")).json();
 const byName = new Map([...defs.measurements, ...defs.chassis].map(m => [m.name, m]));
 const CHASSIS = defs.chassis.map(c => c.name);
-// What the car is asked for: the chosen engine values, or on the chassis tab its values and the revs.
-const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : selected;
+// What the car is asked for: the chosen engine values, or what the chassis or the health tab needs.
+const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "health" ? defs.health : selected;
 const sendPolled = () => api("POST", "channels", { names: polled() }).catch(() => { /* sent again on reconnect */ });
 let lang = store.get("lang", "cs");
 let T = TEXT[lang];
@@ -102,6 +102,58 @@ function drawCylinders() {
       el("b", { textContent: (v > 0 ? "+" : "") + format(v, "mm³") }), el("span", { textContent: "mm³" }),
       el("div", { className: "bar" }, bar), el("span", { textContent: `${T.cyl} ${i + 1}` }));
   }));
+}
+
+// ---- Engine health
+
+let health = [], healthError = "", healthAsked = 0;
+
+async function loadHealthSources() {
+  const list = await (await api("GET", "recordings")).json().catch(() => []), select = $("health-source"), keep = select.value;
+  select.replaceChildren(el("option", { value: "", textContent: T.healthLive }),
+    ...list.map(f => el("option", { value: f.name, textContent: recordingName(f.name) })));
+  select.value = list.some(f => f.name === keep) ? keep : "";
+  await loadHealth();
+}
+
+async function loadHealth() {
+  const source = $("health-source").value;
+  healthAsked = Date.now();
+  try {
+    const result = await (await api("GET", source ? `health?recording=${encodeURIComponent(source)}` : "health")).json();
+    if (source !== $("health-source").value) return; // another source was chosen meanwhile
+    health = result;
+    healthError = "";
+  } catch (e) {
+    if (source !== $("health-source").value) return;
+    health = [];
+    healthError = `${T.healthFail}: ${e.message}`;
+  }
+  drawHealth();
+}
+
+function healthItem(h) {
+  const [title, condition] = T.healthChecks[h.key], number = v => format(v, h.unit), [low, high] = h.limits;
+  const limit = high == null ? `${T.healthFrom} ${number(low)}` : `${number(low)} – ${number(high)}`;
+  const reason = h.reason === "missing" ? T.healthMissing(h.missing.map(n => byName.get(n)?.label[lang] ?? n).join(", ")) : T.healthReason[h.reason];
+  const detail = h.cylinders?.length ? h.cylinders.map((v, i) => `${i + 1}: ${number(v)}`).join(" · ")
+    : h.range && h.range[0] !== h.range[1] ? `${T.healthRange} ${number(h.range[0])} – ${number(h.range[1])} ${h.unit}` : "";
+  return el("li", {}, el("div", {}, el("h3", { textContent: title }), el("p", { textContent: condition }),
+    ...[reason, detail].filter(Boolean).map(text => el("p", { textContent: text }))),
+  el("div", { className: "value" }, el("b", { textContent: number(h.value) }), ` ${h.unit}`,
+    el("p", { textContent: `${T.healthLimit}: ${limit}` })),
+  el("span", { className: `state ${h.state}`, textContent: T.healthState[h.state] }));
+}
+
+function drawHealth() {
+  $("health-note").textContent = healthError;
+  $("health-note").classList.toggle("bad", !!healthError);
+  $("health-list").replaceChildren(...health.map(healthItem));
+}
+
+// live values are judged again every two seconds, a recording does not change
+function refreshHealth() {
+  if (!$("health-source").value && Date.now() - healthAsked > 2000) loadHealth();
 }
 
 // ---- Chassis
@@ -438,14 +490,17 @@ function setSelected(names) {
 const recCharts = new ChartGroup($("rec-charts"));
 let recording = null;
 
+function recordingName(file) {
+  const [date, time] = file.replace(".csv", "").split("_");
+  const when = new Date(`${date}T${time?.replaceAll("-", ":")}`);
+  return isNaN(when) ? file : when.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
+}
+
 async function loadRecordings() {
   const list = await (await api("GET", "recordings")).json();
   $("rec-note").textContent = list.length ? T.recPick : T.recNone;
   $("rec-list").replaceChildren(...list.map(f => {
-    const [date, time] = f.name.replace(".csv", "").split("_");
-    const when = new Date(`${date}T${time?.replaceAll("-", ":")}`);
-    const name = isNaN(when) ? f.name : when.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
-    const open = el("button", { type: "button", textContent: name, onclick: () => openRecording(f.name) });
+    const open = el("button", { type: "button", textContent: recordingName(f.name), onclick: () => openRecording(f.name) });
     if (recording?.name === f.name) open.setAttribute("aria-current", "true");
     return el("li", {}, open, el("a", {
       href: `/api/recordings/${encodeURIComponent(f.name)}`, textContent: T.csv, download: f.name,
@@ -487,14 +542,14 @@ function drawRecording() {
 
 // ---- Frame: tabs, language, connection
 
-const DRAW = { chassis: drawChassis, components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
+const DRAW = { health: refreshHealth, chassis: drawChassis, components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
 let tab = location.hash.slice(1);
 if (!TEXT.cs.tabs[tab]) tab = "engine";
 
 function openTab(name) {
-  const chassisChanged = (tab === "chassis") !== (name === "chassis");
+  const before = polled();
   tab = name;
-  if (chassisChanged) sendPolled();
+  if (polled() !== before) sendPolled();
   history.replaceState(null, "", `#${name}`);
   for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== name;
   for (const b of $("tabs").children) {
@@ -504,6 +559,7 @@ function openTab(name) {
   DRAW[name]?.();
   if (name === "recordings") loadRecordings();
   if (name === "faults") loadScans();
+  if (name === "health") loadHealthSources();
 }
 
 function drawStatus(down = false) {
@@ -515,8 +571,8 @@ function drawStatus(down = false) {
   $("sim").hidden = !status?.simulated;
   $("help").hidden = live || !status;
   $("help").textContent = on ? T.unsupported : T.helpFor[status?.error] ?? T.help;
-  $("cyl-test").textContent = status?.cylinder_test ? T.cylStop : T.cylStart;
-  $("cyl-test").disabled = $("fault-load").disabled = !live;
+  $("cyl-test").textContent = $("health-cyl").textContent = status?.cylinder_test ? T.cylStop : T.cylStart;
+  $("cyl-test").disabled = $("health-cyl").disabled = $("fault-load").disabled = !live;
   const r = status?.recording;
   $("rec").classList.toggle("on", !!r);
   $("rec").textContent = r ? `${T.stop} (${r.rows})` : T.rec;
@@ -550,12 +606,14 @@ $("rec").onclick = async () => {
     if (status.recording) {
       await api("DELETE", "recording");
       if (tab === "recordings") loadRecordings();
+      if (tab === "health") loadHealthSources();
     } else {
       await api("POST", "recording", { lang });
     }
   } catch (e) { alert(`${T.failed}: ${e.message}`); }
 };
-$("cyl-test").onclick = async () => {
+$("health-source").onchange = loadHealth;
+$("cyl-test").onclick = $("health-cyl").onclick = async () => {
   const on = !status.cylinder_test;
   try {
     // the corrections have to be among the values being read

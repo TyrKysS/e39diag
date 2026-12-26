@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import health
 from .chassis import CHANNELS as CHASSIS
 from .compare import compare
 from .components import COMPONENTS
@@ -21,6 +22,15 @@ from .sgbd import SgbdError
 from .session import CYLINDERS, DEFAULT_CHANNELS, ERRORS, Session
 
 STATIC = Path(__file__).parent / "static"
+
+
+class Pages(StaticFiles):
+    """The browser asks every time whether a file has changed, so an updated app never shows an old page."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 class Channels(BaseModel):
@@ -80,6 +90,7 @@ def create_app(session: Session) -> FastAPI:
                              for m in session.defs.measurements.values()],
             "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
             "cylinders": CYLINDERS,
+            "health": [n for n in health.CHANNELS if n in session.defs.measurements],
             "chassis": [{"name": c.name, "label": c.label, "unit": c.unit, "switch": c.switch} for c in CHASSIS.values()],
             "components": [{"key": c.key, "addr": f"{c.addr:02X}", "label": c.label, "expect": c.expect}
                            for c in COMPONENTS.values()],
@@ -217,5 +228,15 @@ def create_app(session: Session) -> FastAPI:
             raise HTTPException(404, "no such recording")
         return FileResponse(known[name], media_type="text/csv", filename=name)
 
-    app.mount("/", StaticFiles(directory=STATIC, html=True))
+    @app.get("/api/health")
+    def engine_health(recording: str | None = None):
+        """The last minutes of live values, or a recording when one is named."""
+        if recording is None:
+            return health.evaluate(health.from_samples(session.samples_since(0)[1]), live=True)
+        known = {f.name: f for f in session.recordings.glob("*.csv")}
+        if recording not in known:
+            raise HTTPException(404, "no such recording")
+        return health.evaluate(health.read_recording(known[recording], session.defs))
+
+    app.mount("/", Pages(directory=STATIC, html=True))
     return app

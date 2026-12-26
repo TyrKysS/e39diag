@@ -98,6 +98,7 @@ def test_nothing_moves_with_a_running_engine_or_another_version(tmp_path, monkey
     for simulated, variant, error in ((False, "KOMBI39C", "stop the engine"), (True, "KOMBI46R", "version")):
         monkeypatch.setattr(modules, "identify", lambda t, addr: variant)
         t = Wire(ecu=SimDde(defs=DEFS), delay=0.005)
+        t.ecu.t0 -= 10  # the simulated engine has been started
         s = make_session(tmp_path, lambda: t, simulated=simulated)
         with TestClient(create_app(s)) as c:
             until(lambda: s.state == "connected")

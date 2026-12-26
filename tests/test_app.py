@@ -128,6 +128,15 @@ def test_web_api(tmp_path):
         assert "<title>" in c.get("/").text
 
 
+def test_browser_does_not_keep_an_old_page(tmp_path):
+    with TestClient(create_app(make_session(tmp_path))) as c:
+        for path in ("/", "/app.js", "/text.js", "/style.css"):
+            r = c.get(path)
+            assert (r.status_code, r.headers["cache-control"]) == (200, "no-cache")
+            again = c.get(path, headers={"If-None-Match": r.headers["etag"]})
+            assert (again.status_code, again.headers["cache-control"]) == (304, "no-cache")
+
+
 def test_whole_car_scan_is_saved_and_shown_again(tmp_path, monkeypatch):
     def scan(t, defs, texts, folder=None, progress=None, only=None):
         return [modules.Report(modules.Module(0x80, "Cluster", "Budíky"), "ok", "KOMBI39C")]
@@ -224,6 +233,7 @@ def test_reading_again_decides_whether_a_busy_unit_was_cleared(tmp_path, monkeyp
 
 def test_nothing_is_cleared_while_the_engine_runs(tmp_path, monkeypatch):
     calls, t = [], SimTransport(SimDde(defs=DEFS), delay=0.005, modules=True)
+    t.ecu.t0 -= 10  # the simulated engine has been started
     monkeypatch.setattr(modules, "scan", fake_scan(calls))
     with TestClient(create_app(make_session(tmp_path, lambda: t, simulated=False))) as c:
         until(lambda: c.get("/api/status").json()["state"] == "connected")

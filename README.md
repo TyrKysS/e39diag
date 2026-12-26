@@ -19,6 +19,7 @@ rok výroby 2002, 142 kW, manuální převodovka.
 - **Živá data:** přibližně 160 měřených veličin, grafy skutečných a požadovaných hodnot plnicího tlaku, tlaku v railu
   a hmotnosti nasávaného vzduchu.
 - **Korekce vstřikovaného množství** pro jednotlivé válce.
+- **Zdraví motoru:** porovnání tlaků a korekcí vstřiku s orientačními mezemi, z živých dat i ze záznamu jízdy.
 - **Živá data podvozku:** úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd
   a stav spínačů.
 - **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
@@ -93,6 +94,17 @@ Rozhraní je dostupné na adrese `http://127.0.0.1:8039`. V systému macOS lze a
 Řídicí jednotka korekce poskytuje až po spuštění testu tlačítkem na kartě *Válce*. Test nemění uložená data a ukončí se
 tlačítkem nebo zavřením aplikace.
 
+### Zdraví motoru
+
+Karta *Zdraví motoru* porovná naměřené hodnoty s mezemi a u každé uvede, zda je v pořádku, mimo meze, nebo nezměřena. Meze jsou
+orientační, pocházejí z návodu *M57 Fehlersuche* 3.09 (U. Sendrowski), nikoli od BMW. Hodnoty při volnoběhu se vyhodnocují
+z živých dat, hodnoty z jízdy ze záznamu:
+
+1. Zapnout zapalování, otevřít kartu *Zdraví motoru* a stisknout *Nahrávat* ještě před startem motoru.
+2. Nastartovat. Na zahřátém motoru při volnoběhu spustit test válců.
+3. Při jízdě zařadit úsek s plným plynem. Aplikaci obsluhuje spolujezdec.
+4. Zastavit záznam a zvolit ho na kartě jako zdroj dat.
+
 ### Podvozek
 
 Karta *Podvozek* zobrazuje živá data jednotky DSC a snímače natočení volantu. Podporovány jsou verze `DSC57`
@@ -160,6 +172,7 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
 | Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
+| Zdraví motoru | ověřeno v simulátoru, na voze neověřeno |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Test komponent | ověřeno na voze kromě klimatizace, příkazy odpovídají EDIABAS |
@@ -195,7 +208,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
 | 15 | srovnání živých dat podvozku s INPA, kalibrace snímače natočení volantu |
-| 17 | zdraví motoru: porovnání hodnot s orientačními mezemi |
+| 17 | zdraví motoru: ověření na voze při zkušební jízdě |
 | 18 | živá data klimatizace a topení |
 | 19 | průběh ohřevu motoru, kontrola termostatu |
 
@@ -218,6 +231,7 @@ uv run pytest
 | `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
 | `components.py` | test komponent |
 | `chassis.py` | živá data DSC a snímače natočení volantu |
+| `health.py` | zdraví motoru, vyhodnocení živých dat a záznamů |
 | `compare.py` | porovnání dvou čtení vozu |
 | `report.py` | diagnostický protokol |
 | `sim.py` | simulátor vozu |

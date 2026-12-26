@@ -84,14 +84,18 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
-| 2 | Zdraví motoru a průběh ohřevu (iterace 17 a 19) | ano, včetně jízdy |
-| 3 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
-| 4 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 5 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
-| 6 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | není potřeba |
-| 7 | Zveřejnění (iterace 13) | není potřeba |
+| 1 | Zdraví motoru (iterace 17), hotovo v simulátoru | ověření při jízdě v iteraci 7 |
+| 2 | Průběh ohřevu motoru (iterace 19) | ověření při jízdě v iteraci 7 |
+| 3 | Aktualizace iterace 7 a zkušební jízda, ověří i iterace 17 a 19 | ano, včetně jízdy |
+| 4 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
+| 5 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 6 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
+| 7 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | není potřeba |
+| 8 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
+
+Vývoj nyní probíhá pouze na Macu. Iterace 17 a 19 nevyžadují Windows, INPA ani EDIABAS, definice všech potřebných veličin
+jsou v `data/private/`. Windows s INPA vyžaduje jen srovnání hodnot v iteraci 7 a iterace 15.
 
 ### Iterace 7: Ověření na voze ve Windows
 
@@ -279,7 +283,24 @@ Karta porovná naměřené hodnoty s mezemi a u každé uvede, zda je v pořádk
 
 - Meze pocházejí z návodu *M57 Fehlersuche* 3.09 (U. Sendrowski), nikoli od BMW. Karta je označí jako orientační.
 - Hodnoty se posuzují jen při splnění podmínky měření. Hodnoty z jízdy se vyhodnotí ze záznamu, ne sledováním za jízdy.
-- Všechny veličiny aplikace již čte, nové dotazy nejsou potřeba. Ověřit, zda obnovovací frekvence stačí pro zachycení startu.
+- Všechny veličiny aplikace již umí číst, nové dotazy nejsou potřeba.
+
+Hotovo, ověřeno v simulátoru 26. 12. 2026:
+
+- Karta *Zdraví motoru*: vyhodnocení posledních 5 minut živých dat nebo zvoleného záznamu (`health.py`). Při otevřené kartě
+  se čtou jen potřebné veličiny a záznam spuštěný na kartě je obsahuje všechny.
+- Nezměřená hodnota uvádí důvod: nesplněná podmínka, chybějící veličiny, příliš krátký start.
+- Prahy podmínek jsou vlastní volba, nikoli údaj z návodu: volnoběh 600 až 950 ot/min bez plynu a stojící vůz, zahřátý motor
+  od 70 °C, plný plyn od 95 % s požadavkem alespoň 1300 bar, plnicí tlak od 1700 ot/min a 40 % plynu při požadavku ustáleném
+  po dobu 1,5 s. Údaj „přibližně 1350 bar“ se posuzuje jako 1250 až 1450 bar.
+- Posuzuje se medián. U válců rozhoduje válec s největší odchylkou, u plnicího tlaku nejhorší ustálený úsek, u startu nejvyšší
+  tlak při otáčení startérem. Nízký tlak se za závadu označí, až když startování trvá alespoň 2 s.
+
+Zbývá ověřit na voze:
+
+- Zda přibližně 3 čtení za sekundu zachytí nárůst tlaku při startu. Pokud ne, karta to uvede a pomůže iterace 11.
+- Zda pedál při plném sešlápnutí hlásí alespoň 95 % a zda prahy podmínek odpovídají skutečné jízdě.
+- Shodu s ručně odečtenými hodnotami ze záznamu jízdy.
 
 **Kritérium dokončení:** karta vyhodnotí volnoběh i záznam z jízdy a výsledek odpovídá ručně odečteným hodnotám.
 
