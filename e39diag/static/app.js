@@ -557,7 +557,7 @@ function buildValues() {
     const box = el("input", { type: "checkbox", checked: selected.includes(m.name) }), value = el("b");
     valueCells.set(m.name, value);
     box.onchange = () => setSelected(box.checked ? [...selected, m.name] : selected.filter(n => n !== m.name));
-    return el("li", {}, el("label", { title: m.label.de }, box, el("span", { textContent: m.label[lang] }), value));
+    return el("li", {}, el("label", { title: m.name }, box, el("span", { textContent: m.label[lang] }), value));
   }));
   drawValues();
 }

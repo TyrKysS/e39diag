@@ -23,7 +23,7 @@ from typing import Callable, Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from e39diag import chassis, ds2, kwp, modules  # noqa: E402
+from e39diag import chassis, defs as defs_mod, ds2, kwp, modules  # noqa: E402
 from e39diag.best2 import Best2Error, Interpreter, NoAnswer, Program  # noqa: E402
 from e39diag.defs import Definitions  # noqa: E402
 
@@ -245,8 +245,12 @@ def live_cases(key: str) -> Iterator[bytes]:
 
 # -- the app's own side ------------------------------------------------------
 
+def own_values() -> dict[str, defs_mod.Measurement]:
+    return defs_mod.read_values()
+
+
 # Filled in as iteration 10 goes on. Each takes the same arguments as its bmw_ counterpart.
-OWN: dict[str, Callable | None] = {"faults": None, "variant": None, "live": None}
+OWN: dict[str, Callable | None] = {"values": own_values, "faults": None, "variant": None, "live": None}
 
 
 # -- comparing ---------------------------------------------------------------
@@ -356,10 +360,31 @@ def check_live(key: str, own: Callable | None) -> Result:
     return result
 
 
+def check_values(sgbd: str, own: Callable | None) -> Result:
+    """The list of engine values against the table in BMW's file."""
+    result = Result(f"values {sgbd}", own=own is not None)
+    path = defs_mod.PRIVATE_DIR / "dde.json"
+    raw = json.loads(path.read_text(encoding="utf-8")) | {"faults": {}}
+    expected = defs_mod.Definitions.build(raw, {}).measurements
+    result.cases = len(expected)
+    if own:
+        got = own()
+        for name in sorted(expected.keys() ^ got.keys()):
+            result.differs(name, "only in BMW's file" if name in expected else "not in BMW's file")
+        for name in expected.keys() & got.keys():
+            for what in ("addr", "signed", "factor", "offset"):
+                a, b = getattr(expected[name], what), getattr(got[name], what)
+                if a != b:
+                    result.differs(name, f"{what}: {a} != {b}")
+            if any(expected[name].unit[lang] != got[name].unit[lang] for lang in ("en", "cs")):
+                result.differs(name, f"unit: {expected[name].unit} != {got[name].unit}")
+    return result
+
+
 def run(task: tuple[str, str, bool]) -> Result:
     kind, name, cases_only = task
     own = None if cases_only else OWN[kind]
-    return {"faults": check_faults, "variant": check_variant, "live": check_live}[kind](name, own)
+    return {"values": check_values, "faults": check_faults, "variant": check_variant, "live": check_live}[kind](name, own)
 
 
 def main() -> int:
@@ -369,7 +394,8 @@ def main() -> int:
     args = parser.parse_args()
     if not modules.SGBD_DIR.is_dir():
         raise SystemExit(f"The BMW files are missing in {modules.SGBD_DIR}.")
-    tasks = [("faults", u.variant) for u in UNITS if u.record]
+    tasks = [("values", "D40M57A1")]
+    tasks += [("faults", u.variant) for u in UNITS if u.record]
     tasks += [("variant", u.variant) for u in UNITS if u.addr != kwp.DDE]
     tasks += [("live", key) for key in chassis.JOBS]
     with ProcessPoolExecutor(args.jobs) as pool:

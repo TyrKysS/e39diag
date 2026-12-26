@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
 PRIVATE_DIR = Path(__file__).resolve().parent.parent / "data" / "private"
-LANGS = ("en", "cs", "de")
+VALUES = Path(__file__).resolve().parent / "data" / "engine_values.csv"
 
 # SGBD unit -> (English, Czech)
 UNITS = {
@@ -24,13 +25,11 @@ UNITS = {
     "(km/h)/(1/min)": ("km/h per rpm", "km/h na ot/min"),
 }
 
+# Units that are written differently in Czech
+UNIT_CS = {"rpm": "ot/min", "mg/stroke": "mg/zdvih", "° crank": "° kliky", "km/h per rpm": "km/h na ot/min"}
 
 # In the D40M57A1 file only. This car has a DDE40KW0, where these addresses hold something else.
 NOT_IN_THIS_CAR = {"admKTF", "anmKTF"}
-
-
-class DefsMissing(Exception):
-    pass
 
 
 @dataclass(frozen=True)
@@ -102,11 +101,22 @@ def read_translations(path: Path) -> dict[tuple[str, str], tuple[str, str]]:
     return result
 
 
+def read_values(path: Path = VALUES) -> dict[str, Measurement]:
+    """The app's own list of what the engine control unit can report."""
+    values = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader((line for line in f if not line.startswith("#")), delimiter=";"):
+            unit = row["unit"]
+            values[row["name"]] = Measurement(
+                row["name"], int(row["address"], 16), row["signed"] == "yes", float(row["factor"]), float(row["offset"]),
+                {"en": unit, "cs": UNIT_CS.get(unit, unit)}, {"en": row["English"], "cs": row["Czech"]})
+    return values
+
+
 def load(folder: Path = PRIVATE_DIR) -> Definitions:
-    path = folder / "dde.json"
-    if not path.exists():
-        raise DefsMissing(f"{path} is missing. Run 'e39diag extract' on the PC that has EDIABAS, "
-                          "or copy the data/private folder from it.")
-    trans = folder / "translations.txt"
-    return Definitions.build(json.loads(path.read_text(encoding="utf-8")),
-                             read_translations(trans) if trans.exists() else {})
+    """The values come with the app. The fault texts still come from the BMW files, when they are there."""
+    path, trans = folder / "dde.json", folder / "translations.txt"
+    raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"source": "", "faults": {}}
+    d = Definitions.build(raw | {"measurements": []}, read_translations(trans) if trans.exists() else {})
+    d.measurements = read_values()
+    return d

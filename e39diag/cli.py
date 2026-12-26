@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     car.add_argument("--sim", action="store_true", help="use the simulator instead of the car")
     car.add_argument("--log", action="store_true", help="write every byte to logs/comm-*.log")
     lang = argparse.ArgumentParser(add_help=False)
-    lang.add_argument("--lang", choices=defs_mod.LANGS, default="en")
+    lang.add_argument("--lang", choices=("en", "cs"), default="en")
 
     sp = sub.add_parser("app", parents=[car], help="open the web app")
     sp.add_argument("--http-port", type=int, default=8039)
@@ -281,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         return args.func(args)
-    except (defs_mod.DefsMissing, SgbdError) as e:
+    except SgbdError as e:
         print(e)
         return 2
 

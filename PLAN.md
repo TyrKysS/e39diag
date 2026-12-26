@@ -208,6 +208,8 @@ Kroky, po každém projdou všechny testy:
    Hotovo 26. 12. 2026: `tools/compare_bmw.py`, přibližně 76 000 odpovědí pro chyby, verze jednotek a živá data podvozku
    a topení. Veličiny motoru doplní krok 2.
 2. **Živá data motoru.** Vlastní soubor veličin v `e39diag/data/`.
+   Hotovo 26. 12. 2026: `engine_values.csv`, 158 veličin s novými názvy. Adresy, přepočty a jednotky se shodují se souborem BMW.
+   Názvy veličin karty *Zdraví motoru* se nesmí měnit, podle nich se čtou starší záznamy jízd.
 3. **Podvozek a topení.** Vlastní přepočet osmi odpovědí.
 4. **Rozpoznání verze jednotek.**
 5. **Chyby motoru** včetně uložených podmínek.

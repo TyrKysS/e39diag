@@ -1,0 +1,160 @@
+# Values the engine control unit DDE40KW0 can report: value = raw * factor + offset, raw is 16 bits.
+name;address;signed;factor;offset;unit;English;Czech
+admADF;2041;no;1;0;mbar;Barometer, unfiltered;Barometr, nefiltrováno
+admIDV;2FFE;no;4.995005;0;mA;Rail valve current, unfiltered;Proud ventilu railu, nefiltrováno
+admKDF;2FFC;no;10.235414;0;bar;Rail pressure, unfiltered;Tlak v railu, nefiltrováno
+admLDF;2042;no;1;0;mbar;Boost sensor, unfiltered;Snímač plnicího tlaku, nefiltrováno
+admLMM;2061;no;0.01;0;%;Air mass meter signal, unfiltered;Signál váhy vzduchu, nefiltrováno
+admLTF;2001;no;0.1;-273.14;°C;Intake air temperature, unfiltered;Teplota nasávaného vzduchu, nefiltrováno
+admPGS;2FFA;no;0.01;0;%;Pedal, second sensor, unfiltered;Pedál, druhý snímač, nefiltrováno
+admPWG;2060;no;0.01;0;%;Pedal, first sensor, unfiltered;Pedál, první snímač, nefiltrováno
+admUBT;2065;no;0.0236197458;0;V;Battery voltage, unfiltered;Napětí baterie, nefiltrováno
+admUC1;2FF8;no;0.0205718988;0;V;Injector capacitor, cylinders 1 to 3, unfiltered;Kondenzátor vstřikovačů, válce 1 až 3, nefiltrováno
+admUC2;2FF9;no;0.0205718988;0;V;Injector capacitor, cylinders 4 to 6, unfiltered;Kondenzátor vstřikovačů, válce 4 až 6, nefiltrováno
+admUG1;2FF6;no;0.01764418377;0;V;Sensor supply A, unfiltered;Napájení snímačů A, nefiltrováno
+admUG2;2FF7;no;0.01764418377;0;V;Sensor supply B, unfiltered;Napájení snímačů B, nefiltrováno
+admVDF;2006;no;0.001;0;bar;Fuel feed pressure, unfiltered;Podávací tlak paliva, nefiltrováno
+admWTF;2000;no;0.1;-273.14;°C;Coolant temperature, unfiltered;Teplota chladicí kapaliny, nefiltrováno
+anmADF;0F63;no;1;0;mbar;Barometer;Barometr
+anmIDV;0FFE;no;4.995005;0;mA;Rail valve current;Proud ventilu railu
+anmKDF;0FFC;no;10.235414;0;bar;Rail pressure;Tlak v railu
+anmLDF;0F62;no;1;0;mbar;Boost sensor;Snímač plnicího tlaku
+anmLMM;0F61;no;0.01;0;%;Air mass meter signal;Signál váhy vzduchu
+anmLTF;0F01;no;0.1;-273.14;°C;Intake air temperature;Teplota nasávaného vzduchu
+anmPGS;0FFA;no;0.01;0;%;Pedal, second sensor;Pedál, druhý snímač
+anmPWG;0F60;no;0.01;0;%;Pedal, first sensor;Pedál, první snímač
+anmUBT;0F65;no;0.0236197458;0;V;Battery voltage;Napětí baterie
+anmUC1;0FF8;no;0.0205718988;0;V;Injector capacitor, cylinders 1 to 3;Kondenzátor vstřikovačů, válce 1 až 3
+anmUC2;0FF9;no;0.0205718988;0;V;Injector capacitor, cylinders 4 to 6;Kondenzátor vstřikovačů, válce 4 až 6
+anmUG1;0FF6;no;0.01764418377;0;V;Sensor supply A (second pedal sensor, boost, air mass);Napájení snímačů A (druhý snímač pedálu, plnicí tlak, váha vzduchu)
+anmUG2;0FF7;no;0.01764418377;0;V;Sensor supply B (first pedal sensor, fuel pressures);Napájení snímačů B (první snímač pedálu, tlaky paliva)
+anmVDF;1F06;no;0.001;0;bar;Fuel feed pressure;Podávací tlak paliva
+anmWTF;0F00;no;0.1;-273.14;°C;Coolant temperature;Teplota chladicí kapaliny
+anoU_ADF;3011;no;0.0048875855;0;V;Barometer, signal voltage;Barometr, napětí signálu
+anoU_IDV;300C;no;0.0048875855;0;V;Rail valve current, signal voltage;Proud ventilu railu, napětí signálu
+anoU_KDF;300A;no;0.0048875855;0;V;Rail pressure, signal voltage;Tlak v railu, napětí signálu
+anoU_LDF;3004;no;0.0048875855;0;V;Boost sensor, signal voltage;Snímač plnicího tlaku, napětí signálu
+anoU_LMM;0F34;no;0.0048875855;0;V;Air mass meter, signal voltage;Váha vzduchu, napětí signálu
+anoU_LTF;300E;no;0.0048875855;0;V;Intake air temperature, signal voltage;Teplota nasávaného vzduchu, napětí signálu
+anoU_PGS;3006;no;0.0048875855;0;V;Pedal, second sensor, signal voltage;Pedál, druhý snímač, napětí signálu
+anoU_PWG;0F35;no;0.0048875855;0;V;Pedal, first sensor, signal voltage;Pedál, první snímač, napětí signálu
+anoU_UBT;3013;no;0.0048875855;0;V;Battery voltage, as measured at the input;Napětí baterie, měřené na vstupu
+anoU_UC1;3008;no;0.0048875855;0;V;Injector capacitor, cylinders 1 to 3, signal voltage;Kondenzátor vstřikovačů, válce 1 až 3, napětí signálu
+anoU_UC2;3009;no;0.0048875855;0;V;Injector capacitor, cylinders 4 to 6, signal voltage;Kondenzátor vstřikovačů, válce 4 až 6, napětí signálu
+anoU_UG1;3016;no;0.01764418377;0;V;Sensor supply A, as measured at the input;Napájení snímačů A, měřené na vstupu
+anoU_UG2;3017;no;0.01764418377;0;V;Sensor supply B, as measured at the input;Napájení snímačů B, měřené na vstupu
+anoU_VDF;301A;no;0.0048875855;0;V;Fuel feed pressure, signal voltage;Podávací tlak paliva, napětí signálu
+anoU_WTF;3002;no;0.0048875855;0;V;Coolant temperature, signal voltage;Teplota chladicí kapaliny, napětí signálu
+armM_List;0F30;no;0.1;0;mg/stroke;Air mass per stroke;Hmotnost vzduchu na zdvih
+armM_Lsoll;0F32;no;0.1;0;mg/stroke;Air mass wanted by the EGR control;Hmotnost vzduchu požadovaná řízením EGR
+aroIST_4;0010;no;0.0359929742;0;kg/h;Air flow into the engine;Průtok vzduchu do motoru
+aroIST_5;DF0E;no;0.1;0;mg/stroke;Air mass per stroke, before temperature and altitude correction;Hmotnost vzduchu na zdvih, před korekcí na teplotu a výšku
+aroREG_2;0EE0;no;1;0;;EGR mode;Režim EGR
+aroSOLL_5;0F31;no;0.1;0;mg/stroke;Air mass wanted, after limits;Požadovaná hmotnost vzduchu, po omezení
+camN_EL;2220;no;0.0915555284;0;rpm;Electric fan, requested step;Elektrický ventilátor, požadovaný stupeň
+camS_AC;1FB1;no;1;0;;A/C ready;Klimatizace připravena
+camS_HZL;E4D1;no;1;0;;Heating demand from the climate control;Požadavek klimatizace na topení
+camS_KO;1FB0;no;1;0;;A/C compressor on;Kompresor klimatizace zapnut
+camT_UMG;E4D0;no;0.1;-273.14;°C;Outside temperature (from CAN);Venkovní teplota (z CAN)
+caoVERB;2160;no;1;0;µl;Fuel used, counter for the instrument cluster;Spotřebované palivo, čítač pro přístrojovou desku
+comGTR_opt;1C00;no;1;0;;Gearbox fitted;Typ převodovky
+dimDIG_0;0F6C;no;1;0;;Switch inputs that are off (bits);Vypnuté spínací vstupy (bity)
+dimDIG_1;0F6D;no;1;0;;Switch inputs that are on (bits);Zapnuté spínací vstupy (bity)
+dimDIGprel;0F70;no;1;0;;Switch inputs, steady state (bits);Spínací vstupy, ustálený stav (bity)
+dimF_MFL;2F74;no;1;0;;Cruise control buttons;Tlačítka tempomatu
+dzmNakt;0F12;no;1;0;rpm;Engine speed, latest single reading;Otáčky motoru, poslední jednotlivé měření
+dzmNmit;0F10;no;1;0;rpm;Engine speed;Otáčky motoru
+dzmzMk1;0F19;yes;0.01;0;mm³;Injection correction, cylinder 1;Korekce vstřiku, válec 1
+dzmzMk2;0F1A;yes;0.01;0;mm³;Injection correction, cylinder 2;Korekce vstřiku, válec 2
+dzmzMk3;0F1B;yes;0.01;0;mm³;Injection correction, cylinder 3;Korekce vstřiku, válec 3
+dzmzMk4;0F1C;yes;0.01;0;mm³;Injection correction, cylinder 4;Korekce vstřiku, válec 4
+dzmzMk5;0F1D;yes;0.01;0;mm³;Injection correction, cylinder 5;Korekce vstřiku, válec 5
+dzmzMk6;0F1E;yes;0.01;0;mm³;Injection correction, cylinder 6;Korekce vstřiku, válec 6
+dzmzN1;0F13;no;1;0;rpm;Engine speed while cylinder 1 fires;Otáčky při zážehu válce 1
+dzmzN2;0F14;no;1;0;rpm;Engine speed while cylinder 2 fires;Otáčky při zážehu válce 2
+dzmzN3;0F15;no;1;0;rpm;Engine speed while cylinder 3 fires;Otáčky při zážehu válce 3
+dzmzN4;0F16;no;1;0;rpm;Engine speed while cylinder 4 fires;Otáčky při zážehu válce 4
+dzmzN5;0F17;no;1;0;rpm;Engine speed while cylinder 5 fires;Otáčky při zážehu válce 5
+dzmzN6;0F18;no;1;0;rpm;Engine speed while cylinder 6 fires;Otáčky při zážehu válce 6
+edmRSTCD;0E00;no;1;0;;Reason of the last control unit restart;Důvod posledního restartu jednotky
+ehmFARS;0E80;no;0.01;0;%;EGR valve, drive level;Ventil EGR, buzení
+ehmFDRA;0E9A;no;0.01;0;%;Swirl flaps, drive level;Vířivé klapky, buzení
+ehmFEKP;0EA6;no;0.01;0;%;Fuel feed pump, drive level;Podávací čerpadlo paliva, buzení
+ehmFGRS;0E87;no;0.01;0;%;Glow plug relay, drive level;Relé žhavení, buzení
+ehmFKDR;0EA5;no;0.01;0;%;Rail pressure valve, drive level;Ventil tlaku v railu, buzení
+ehmFKLI;0E91;no;0.01;0;%;A/C compressor, drive level;Kompresor klimatizace, buzení
+ehmFKWH;0E9B;no;0.01;0;%;Auxiliary coolant heater, drive level;Přídavný ohřev chladicí kapaliny, buzení
+ehmFLDS;0E81;no;0.01;0;%;Turbo actuator, drive level;Ovládání turbodmychadla, buzení
+ehmFMLS;0EA2;no;0.01;0;%;Electric fan, drive level;Elektrický ventilátor, buzení
+ehmFMML;0E9F;no;0.01;0;%;Engine mounts, drive level;Uložení motoru, buzení
+fbmBSTZ_UB;1300;no;0.1;0;h;Hours the control unit has been on;Doba provozu jednotky
+fbmDIA_C;DF01;no;1;0;;Diagnostic lamp, sent to the cluster;Kontrolka diagnostiky, vysláno do přístrojů
+fbmMIL_C;DF02;no;1;0;;Check engine lamp, sent to the cluster;Kontrolka motoru, vysláno do přístrojů
+fbmSDIAL;1000;no;1;0;;Diagnostic lamp wanted (0 off, 1 on, 2 flashing);Požadavek na kontrolku diagnostiky (0 zhasnuto, 1 svítí, 2 bliká)
+fboDIALA;DF00;no;1;0;;Diagnostic lamp (255 = lit);Kontrolka diagnostiky (255 = svítí)
+fboS_00;DF70;no;1;0;;Failed self-checks, group 1 (bits);Neúspěšné vlastní kontroly, skupina 1 (bity)
+fboS_02;DF72;no;1;0;;Failed self-checks, group 2 (bits);Neúspěšné vlastní kontroly, skupina 2 (bity)
+fboS_04;DF74;no;1;0;;Failed self-checks, group 3 (bits);Neúspěšné vlastní kontroly, skupina 3 (bity)
+fboS_06;DF76;no;1;0;;Failed self-checks, group 4 (bits);Neúspěšné vlastní kontroly, skupina 4 (bity)
+fboS_08;DF78;no;1;0;;Failed self-checks, group 5 (bits);Neúspěšné vlastní kontroly, skupina 5 (bity)
+fgm_VzuN;0F0B;no;3.91e-05;0;km/h per rpm;Road speed per engine speed;Rychlost vozu na otáčky motoru
+fgmBESCH;0F0A;yes;0.0847711;-10.8506944;m/s²;Acceleration of the car;Zrychlení vozu
+fgmFGAKT;0F08;no;0.01;0;km/h;Road speed;Rychlost vozu
+gsoGS_Pha;2152;no;1;0;;Glow plugs, current phase;Žhavení, probíhající fáze
+khoGENLAST;0ECC;no;0.01;0;%;Alternator load;Zatížení alternátoru
+khoNOR_AB;0FB7;no;1;0;;Auxiliary coolant heater, state (bits);Přídavný ohřev chladicí kapaliny, stav (bity)
+klmKLI_GEF;E4D2;no;1;0;;Car has A/C;Vůz s klimatizací
+ldmADF;0F41;no;1;0;mbar;Air pressure outside;Tlak okolního vzduchu
+ldmP_Llin;0F40;no;1;0;mbar;Boost pressure;Plnicí tlak
+ldmP_Lsoll;0F42;no;1;0;mbar;Boost pressure setpoint;Požadovaný plnicí tlak
+ldmT_LTGG;0F48;no;0.1;-273.14;°C;Air temperature, estimated;Teplota vzduchu, odhad jednotky
+ldoTVsteu;0F49;no;0.01;0;%;Turbo actuator, basic drive level;Ovládání turbodmychadla, základní buzení
+mrmCASE_A;DF21;no;1;0;;Surge damping, state (bits);Tlumení cukání, stav (bity)
+mrmCASE_L;DF20;no;1;0;;Idle control, state (bits);Řízení volnoběhu, stav (bity)
+mrmF_GANG;0F7E;no;1;0;;Gear engaged;Zařazený převod
+mrmFG_SOLL;0F09;no;0.01;0;km/h;Cruise control, set speed;Tempomat, nastavená rychlost
+mrmKM_akt;0FD0;no;10;0;km;Mileage;Stav kilometrů
+mrmL_FGR;2F75;no;1;0;;Cruise control lamp;Kontrolka tempomatu
+mrmLLRIAnt;DF13;yes;0.01;0;mm³;Idle control, integral share;Řízení volnoběhu, integrační podíl
+mrmLLRPAnt;DF14;yes;0.01;0;mm³;Idle control, proportional share;Řízení volnoběhu, proporcionální podíl
+mrmM_DXMSR;0F89;yes;0.01;0;mm³;Fuel added by the stability system;Palivo přidané systémem stability
+mrmM_EAKT;0F80;yes;0.01;0;mm³;Fuel injected;Vstřikované palivo
+mrmM_EARD;DC88;yes;0.01;0;mm³;Fuel for surge damping, before limits;Palivo pro tlumení cukání, před omezením
+mrmM_EBEGR;0F8A;yes;0.01;0;mm³;Fuel limit;Nejvyšší povolená dávka paliva
+mrmM_EDELB;1F8E;yes;0.01;0;mm³;Learned fuel correction, after limits;Naučená korekce paliva, po omezení
+mrmM_EFAHR;DC86;yes;0.01;0;mm³;Fuel for driving, after idle smoothing;Palivo pro jízdu, po vyrovnání chodu
+mrmM_EFGR;0F85;yes;0.01;0;mm³;Fuel wanted by cruise control;Palivo požadované tempomatem
+mrmM_EKORR;0F8E;yes;0.01;0;mm³;Fuel for driving, corrected;Palivo pro jízdu, po korekcích
+mrmM_ELLR;0F8D;yes;0.01;0;mm³;Fuel wanted by idle control;Palivo požadované řízením volnoběhu
+mrmM_ELRR;DC87;yes;0.01;0;mm³;Fuel for smooth running;Palivo pro vyrovnání chodu
+mrmM_EMOT;0F8C;yes;0.01;0;mm³;Fuel injected, with surge damping;Vstřikované palivo, včetně tlumení cukání
+mrmM_EPWG;0F84;yes;0.01;0;mm³;Fuel wanted by the pedal;Palivo požadované pedálem
+mrmM_ESTAR;0F82;yes;0.01;0;mm³;Fuel wanted for starting;Palivo požadované při startu
+mrmM_EWUN;0F8B;yes;0.01;0;mm³;Fuel wanted, after the stability system;Požadované palivo, po zásahu systému stability
+mrmM_EWUNF;0F86;yes;0.01;0;mm³;Fuel wanted by pedal or cruise control;Palivo požadované pedálem nebo tempomatem
+mrmN_LLBAS;0E02;no;1;0;rpm;Idle speed wanted;Požadované otáčky volnoběhu
+mrmPWGfi;0F83;no;0.01;0;%;Accelerator pedal;Plynový pedál
+mrmSTATUS;0F7F;no;1;0;;Engine phase;Fáze chodu motoru
+mroFABZUST;0F9A;no;1;0;;Internal sequence, state;Vnitřní řízení, stav
+mroFGR_ABN;DF08;no;1;0;;Cruise control, why it switched off (bits);Tempomat, důvod vypnutí (bity)
+mroKickDwn;1F9A;no;1;0;;Kickdown switch;Spínač plného sešlápnutí pedálu
+mroLLRDAnt;DF15;yes;0.01;0;mm³;Idle control, derivative share;Řízení volnoběhu, derivační podíl
+mroLRRReg;DC90;yes;1;0;rpm;Uneven running between cylinders;Nerovnoměrnost chodu mezi válci
+mroM_ARDFF;DC89;yes;0.01;0;mm³;Fuel for surge damping, shaping of the request;Palivo pro tlumení cukání, úprava požadavku
+mroMD_FAHR;2211;no;2;0;Nm;Torque wanted by the driver;Točivý moment požadovaný řidičem
+mroMD_REIB;2212;no;2;0;Nm;Torque lost to friction;Točivý moment ztracený třením
+mroMD_SOLL;2210;no;2;0;Nm;Torque wanted;Požadovaný točivý moment
+xcmZ_E;0FAE;no;1;0;;Immobiliser, number of failed exchanges;Imobilizér, počet nezdařených přenosů
+zhoSYNC_ST;1F50;no;1;0;;Injection timing, synchronised;Časování vstřiku, synchronizace
+zumAB_HE;1F5A;yes;0.0234375;0;° crank;Main injection, start;Hlavní vstřik, začátek
+zumAB_NE;1F60;yes;0.0234375;0;° crank;Post-injection, start;Dodatečný vstřik, začátek
+zumAD_NE;1F61;no;1;0;µs;Post-injection, duration;Dodatečný vstřik, délka
+zumP_RAIL;1F5D;no;10.235414;0;bar;Rail pressure, used to time the injection;Tlak v railu, použitý pro časování vstřiku
+zumPQsoll;1F5E;no;10.235414;0;bar;Rail pressure setpoint;Požadovaný tlak v railu
+zuoAB_VE1;1F51;yes;0.0234375;0;° crank;Pilot injection, start;Předvstřik, začátek
+zuoAD_HE;1F5B;no;1;0;µs;Main injection, duration;Hlavní vstřik, délka
+zuoAD_VE1;1F52;no;1;0;µs;Pilot injection, duration;Předvstřik, délka
+zuoME_VE;1F53;yes;0.01;0;mm³;Pilot injection, fuel;Předvstřik, množství paliva
+zuoMEHE;1F5C;yes;0.01;0;mm³;Main injection, fuel;Hlavní vstřik, množství paliva
+zuoMEVGW;1F57;yes;0.01;0;mm³;Pilot injection, basic fuel amount;Předvstřik, základní množství paliva
+zuoVE_STAT;1F55;no;1;0;;Pilot injection on;Předvstřik zapnut
