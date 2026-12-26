@@ -90,13 +90,14 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Dokončení na voze: displej klimatizace a přední světla (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
-| 2 | Topení živě (iterace 18), hotovo v simulátoru | ověření na stojícím voze |
-| 3 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
-| 4 | Zveřejnění: licence, anglická dokumentace, článek (iterace 13) | není potřeba |
-| 5 | Upozornění za jízdy a odhad zahřátí oleje (iterace 20) | ano, včetně jízdy |
-| 6 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 7 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
+| 1 | Nezávislost na souborech BMW (iterace 10) | až závěrečné ověření |
+| 2 | Příprava na zveřejnění: licence, anglické README, obrázky, automatické testy (iterace 13) | není potřeba |
+| při nejbližší jízdě | Topení živě (iterace 18), hotovo v simulátoru: záznam závady nad 2200 ot/min | ano, za jízdy |
+| při nejbližší jízdě | Displej klimatizace a přední světla (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
+| 3 | Upozornění za jízdy a odhad zahřátí oleje (iterace 20) | ano, včetně jízdy |
+| 4 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 5 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
+| bez termínu | Přepnutí repozitáře na veřejný, první vydání, článek (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 Aplikace je určena pro Windows, macOS a Linux a každá iterace má fungovat ve všech třech systémech. Vývoj a měření mohou
@@ -175,11 +176,47 @@ Bezpečnostní pravidla:
 
 ### Iterace 10: Nezávislost na souborech BMW
 
-- Simulátor s vlastními ukázkovými daty, spustitelný ihned po instalaci.
-- Distribuce vlastních překladů bez původních německých textů.
-- Průvodce importem souborů SGBD ve webovém rozhraní.
+Cíl: aplikace i simulátor fungují ihned po stažení, bez souborů SGBD a bez složky `data/private/`. Práce probíhá ve větvi
+`without-bmw-files`, do `main` se sloučí až po ověření na voze.
 
-**Kritérium dokončení:** po stažení repozitáře lze spustit simulátor bez dalších souborů.
+Kde dnes aplikace soubory BMW potřebuje (zjištěno 26. 12. 2026):
+
+| Část | Dnešní zdroj | Náhrada |
+|---|---|---|
+| Živá data motoru, 160 veličin | `dde.json`, `translations.txt` | vlastní soubor: adresa, přepočet, jednotka, vlastní název |
+| Chyby motoru, 61 kódů a 110 příčin | `dde.json`, `translations.txt` | vlastní texty, vlastní čtení uložených podmínek |
+| Rozpoznání verze jednotky | skupinové soubory `.grp` | vlastní pravidla podle identifikace jednotky |
+| Chyby ostatních jednotek, přibližně 560 kódů | úloha `FS_LESEN` každé jednotky, `module_texts.txt` | vlastní dekodér a texty pro každou jednotku |
+| Podvozek a topení, 8 úloh | úlohy `STATUS_*` | vlastní přepočet bajtů, rozložení je známé |
+
+Mazání chyb a test komponent posílají vlastní pevné dotazy, soubory potřebují jen k rozpoznání verze jednotky.
+
+Pravidla:
+
+- Podporují se verze jednotek referenčního vozu: `DDE40KW0`, `DSC57`, `MRS4`, `KOMBI39C`, `LCM_III`, `EWS3`, `ZKE3`, `IHKA39_5`,
+  `LWS5_1B` a `MFL2`. U jiné verze se zobrazí jen čísla chyb s upozorněním, význam se neodhaduje. Mazání, test komponent
+  a živá data zůstanou u jiné verze zakázané.
+- Do repozitáře se neuloží soubory BMW, německé texty ani jejich doslovné překlady. Popisy v češtině a angličtině se napíší znovu
+  vlastními slovy. Adresy, čísla chyb a přepočty se uvádějí jako technické údaje.
+- Stejný postup používá Klemme15: vlastní texty a žádná data BMW v repozitáři.
+- Seznam povolených dotazů na lince se nerozšíří. Přihlášení k airbagu se nadále neposílá.
+
+Kroky, po každém projdou všechny testy:
+
+1. **Srovnávací nástroj.** Porovná vlastní dekodér s dosavadním interpretem nad stejnými odpověďmi: skutečnými z vozu
+   a vytvořenými pro každý kód chyby. Spouští se jen na počítači se soubory BMW.
+2. **Živá data motoru.** Vlastní soubor veličin v `e39diag/data/`.
+3. **Podvozek a topení.** Vlastní přepočet osmi odpovědí.
+4. **Rozpoznání verze jednotek.**
+5. **Chyby motoru** včetně uložených podmínek.
+6. **Chyby ostatních jednotek**, po jedné: nejprve `DSC57`, `MRS4`, `IHKA39_5` a `LCM_III`, poté ostatní.
+7. **Simulátor** bez dalších souborů. Testy, které se dnes bez souborů BMW přeskakují, poběží všude.
+8. **Úklid.** Z aplikace zmizí import a interpret SGBD (`sgbd.py`, `best2.py`, příkaz `extract`). Interpret zůstane jen jako
+   součást srovnávacího nástroje pro vývoj.
+9. **Ověření na voze:** čtení celého vozu, živá data motoru, podvozku a topení ve srovnání s verzí v `main`.
+
+**Kritérium dokončení:** po stažení repozitáře lze bez dalších souborů spustit simulátor i připojit vůz a výsledky se shodují
+s dosavadní verzí.
 
 ### Iterace 11: Rychlost živých dat
 
@@ -205,14 +242,21 @@ Porovnání dvou záznamů bylo z plánu vyřazeno, záznamy lze projít ručně
 
 ### Iterace 13: Zveřejnění
 
-Vyžaduje iteraci 10, bez souborů BMW dnes nelze spustit ani simulátor.
+Příprava navazuje na iteraci 10 ve stejné větvi. Přepnutí repozitáře na veřejný je samostatné rozhodnutí bez termínu.
 
-- Licence. Doporučena je GPL-3.0: stejnou má EdiabasLib, který byl referencí pro interpret SGBD.
-- Anglická dokumentace a jednoduchá instalace.
-- Automatické testy v systémech Windows, macOS a Linux.
-- Kontrola repozitáře a historie gitu, zda neobsahují soubory BMW ani osobní údaje.
+Příprava:
+
+1. Licence GPL-3.0: soubor `LICENSE`, údaj v `pyproject.toml` a README. Stejnou má EdiabasLib, který byl referencí pro interpret
+   SGBD, i Klemme15.
+2. Anglické README jako hlavní, české v `README.cs.md`. Instalace bez kroku s importem, přehled toho, co je a není ověřeno na voze.
+3. Nové obrázky ze simulátoru v angličtině, včetně karet *Zdraví motoru*, *Podvozek*, *Topení* a *Test*.
+4. Automatické testy na GitHubu pro Windows, macOS a Linux.
+5. Kontrola souborů a historie gitu. Dne 26. 12. 2026 v nich nebyly nalezeny soubory BMW ani osobní údaje.
+
+Po zveřejnění:
+
 - První označené vydání pro Windows.
-- Článek na Medium o hledání příčiny nízkého podávacího tlaku paliva, nejlépe po jejím zjištění. Odkaz na fóra o E39.
+- Článek na Medium o hledání závady na voze, nejlépe po zjištění příčiny. Odkaz na fóra o E39.
 - Kontakt s autory projektu Klemme15, kterým zkušenosti s E39 chybí.
 
 Podobné projekty, rešerše z 26. 12. 2026:
@@ -224,7 +268,7 @@ Podobné projekty, rešerše z 26. 12. 2026:
 | [garagediag](https://github.com/tooming/garagediag) | E39 a E87, webový panel | podpora motoru M57 nenalezena |
 | [BmwDs2Scan](https://github.com/tibortoth8807/BmwDs2Scan) | starší BMW, i v prohlížeči | bez souborů BMW jen surová data chyb |
 
-**Kritérium dokončení:** veřejný repozitář s licencí, anglickou dokumentací a instalovatelným vydáním.
+**Kritérium dokončení přípravy:** licence, anglické README, aktuální obrázky a úspěšné testy ve všech třech systémech.
 
 ### Iterace 14: macOS a Linux
 
