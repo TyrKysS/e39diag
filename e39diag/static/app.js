@@ -594,8 +594,8 @@ function drawStatus(down = false) {
   $("sim").hidden = !status?.simulated;
   $("help").hidden = live || !status;
   $("help").textContent = on ? T.unsupported : T.helpFor[status?.error] ?? T.help;
-  $("cyl-test").textContent = $("health-cyl").textContent = status?.cylinder_test ? T.cylStop : T.cylStart;
-  $("cyl-test").disabled = $("health-cyl").disabled = $("fault-load").disabled = !live;
+  $("cyl-test").textContent = status?.cylinder_test ? T.cylStop : T.cylStart;
+  $("cyl-test").disabled = $("fault-load").disabled = !live;
   const r = status?.recording;
   $("rec").classList.toggle("on", !!r);
   $("rec").textContent = r ? `${T.stop} (${r.rows})` : T.rec;
@@ -636,7 +636,7 @@ $("rec").onclick = async () => {
   } catch (e) { alert(`${T.failed}: ${e.message}`); }
 };
 $("health-source").onchange = loadHealth;
-$("cyl-test").onclick = $("health-cyl").onclick = async () => {
+$("cyl-test").onclick = async () => {
   const on = !status.cylinder_test;
   try {
     // the corrections have to be among the values being read

@@ -102,7 +102,7 @@ orientační, pocházejí z návodu *M57 Fehlersuche* 3.09 (U. Sendrowski), niko
 z živých dat, hodnoty z jízdy ze záznamu:
 
 1. Zapnout zapalování, otevřít kartu *Zdraví motoru* a stisknout *Nahrávat* ještě před startem motoru.
-2. Nastartovat. Na zahřátém motoru při volnoběhu spustit test válců.
+2. Nastartovat. Na zahřátém motoru při volnoběhu spustit test na kartě *Válce*, záznam přitom pokračuje.
 3. Při jízdě zařadit úsek s plným plynem. Aplikaci obsluhuje spolujezdec.
 4. Zastavit záznam a zvolit ho na kartě jako zdroj dat.
 

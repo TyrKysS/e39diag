@@ -112,7 +112,7 @@ Postup, vůz se studeným motorem:
 2. Otevřít kartu *Zdraví motoru* a stisknout *Nahrávat*. Asi po 10 sekundách nastartovat.
 3. Jet alespoň 30 minut, z toho nejméně 5 minut po ustálení teploty. Aplikaci obsluhuje spolujezdec, víko počítače zůstává otevřené.
 4. Na zahřátém motoru zařadit úsek s plným plynem alespoň 5 sekund a úsek s ustáleným středním zatížením, podle provozu a předpisů.
-5. Zastavit, při volnoběhu spustit test válců a počkat alespoň 30 sekund. Test ukončit a zastavit záznam.
+5. Zastavit, při volnoběhu spustit na kartě *Válce* test a počkat alespoň 30 sekund. Test ukončit a zastavit záznam.
 6. Vypnout motor, zapnout zapalování, znovu načíst celý vůz a obě čtení porovnat.
 7. Na kartě *Zdraví motoru* zvolit záznam a výsledky porovnat s hodnotami na kartě *Záznamy*.
 

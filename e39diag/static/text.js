@@ -51,7 +51,7 @@ export const TEXT = {
     healthHint: "Meze jsou orientační, pocházejí z návodu M57 Fehlersuche 3.09 (U. Sendrowski), ne od BMW. Hodnota se posuzuje jen při splnění podmínky měření. Hodnoty z jízdy se vyhodnotí ze záznamu. Záznam spuštěný na této kartě obsahuje všechny potřebné hodnoty.",
     healthState: { ok: "V pořádku", bad: "Mimo meze", unmeasured: "Nezměřeno" },
     healthChecks: {
-      cylinders: ["Korekce vstřiku po válcích", "Volnoběh stojícího vozu, chladicí kapalina alespoň 70 °C, spuštěný test válců."],
+      cylinders: ["Korekce vstřiku po válcích", "Volnoběh stojícího vozu, chladicí kapalina alespoň 70 °C, test spuštěný na kartě Válce."],
       feed: ["Podávací tlak paliva", "Běžící motor."],
       rail_start: ["Tlak v railu při startu", "Čtení spuštěné při zapnutém zapalování ještě před startem motoru."],
       rail_idle: ["Tlak v railu při volnoběhu", "Volnoběh stojícího vozu."],
@@ -144,7 +144,7 @@ export const TEXT = {
     healthHint: "The limits are a rough guide. They come from M57 Fehlersuche 3.09 (U. Sendrowski), not from BMW. A value is judged only when its measuring condition is met. Values from a drive are judged from a recording. A recording started on this tab holds every value needed.",
     healthState: { ok: "OK", bad: "Out of limits", unmeasured: "Not measured" },
     healthChecks: {
-      cylinders: ["Injection correction by cylinder", "Idling at a standstill, coolant at 70 °C or more, cylinder test started."],
+      cylinders: ["Injection correction by cylinder", "Idling at a standstill, coolant at 70 °C or more, test started on the Cylinders tab."],
       feed: ["Fuel feed pressure", "Engine running."],
       rail_start: ["Rail pressure when starting", "Reading with the ignition on before the engine is started."],
       rail_idle: ["Rail pressure at idle", "Idling at a standstill."],
