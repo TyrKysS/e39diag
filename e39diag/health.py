@@ -204,12 +204,12 @@ def _coolant(rows: list[Row]) -> dict:
 
 
 def curve(rows: list[Row]) -> list[dict]:
-    """Coolant and outside temperature and road speed since the engine was started, for the charts."""
+    """Coolant and outside temperature, engine speed and road speed since the engine was started, for the charts."""
     running, _ = _warmup(rows)
     if not running:
         return []
     start = running[0][0]
-    return [{"t": round(t - start, 1), "v": {n: v.get(n) for n in (COOLANT, SPEED, OUTSIDE)}}
+    return [{"t": round(t - start, 1), "v": {n: v.get(n) for n in (COOLANT, RPM, SPEED, OUTSIDE)}}
             for t, v in _thin([r for r in rows if r[0] >= start], 2)]
 
 

@@ -107,7 +107,7 @@ function drawCylinders() {
 // ---- Engine health
 
 const warmCharts = new ChartGroup($("warm-charts"));
-const WARMUP = ["anmWTF", "fgmFGAKT", "camT_UMG"];
+const WARMUP = { anmWTF: [0, 100], dzmNmit: [0, 3000], fgmFGAKT: [0, 50], camT_UMG: [0, 20] }; // smallest range of each chart
 let health = [], curve = [], healthError = "", healthAsked = 0;
 
 async function loadHealthSources() {
@@ -157,7 +157,7 @@ function drawHealth() {
 }
 
 function drawWarmup() {
-  const shown = WARMUP.filter(n => curve.some(p => p.v[n] != null)), warm = health.find(h => h.key === "coolant")?.warmup;
+  const shown = Object.keys(WARMUP).filter(n => curve.some(p => p.v[n] != null)), warm = health.find(h => h.key === "coolant")?.warmup;
   $("warmup").hidden = !shown.includes("anmWTF");
   warmCharts.clear();
   if ($("warmup").hidden) return;
@@ -166,7 +166,7 @@ function drawWarmup() {
     const m = byName.get(n), points = curve.map(p => [p.t, p.v[n]]);
     warmCharts.add({
       title: m.label[lang], unit: m.unit[lang], locale: locale(), format: v => format(v, m.unit.en),
-      range: n === "anmWTF" ? [0, 100] : n === "fgmFGAKT" ? [0, 50] : [0, 20],
+      range: WARMUP[n],
       series: [{ points: () => points }], window: () => [0, Math.max(1, curve.at(-1).t)], timeLabel: minutes,
     });
   }

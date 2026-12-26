@@ -351,15 +351,15 @@ Motivace: při čtení 22. 12. 2026 měl vůz aktivní chybu přídavného topen
 
 ### Iterace 19: Průběh ohřevu motoru
 
-- Graf teploty chladicí kapaliny od startu, spolu s rychlostí vozu a venkovní teplotou, pokud je dostupná.
+- Graf teploty chladicí kapaliny od startu, spolu s otáčkami motoru, rychlostí vozu a venkovní teplotou, pokud je dostupná.
 - Vyhodnocení ustálené teploty. Podle fór má být u zahřátého motoru přibližně 87 až 92 °C, mez se upřesní měřením.
 - Trvale nižší teplota za jízdy se označí jako možná závada termostatu.
 - Vyhodnocení ze záznamu, protože ohřev trvá déle než pětiminutová historie grafů.
 
 Hotovo, ověřeno v simulátoru a na smyšlených záznamech 26. 12. 2026:
 
-- Karta *Zdraví motoru* u zvoleného záznamu zobrazí grafy teploty chladicí kapaliny, rychlosti a venkovní teploty od startu
-  a dobu ohřevu. Doba se uvádí jen při startu zachyceném v záznamu s teplotou nejvýše 40 °C.
+- Karta *Zdraví motoru* u zvoleného záznamu zobrazí grafy teploty chladicí kapaliny, otáček motoru, rychlosti a venkovní
+  teploty od startu a dobu ohřevu. Doba se uvádí jen při startu zachyceném v záznamu s teplotou nejvýše 40 °C.
 - Sedmá kontrola posuzuje ustálenou teplotu. Za závadu považuje medián pod 85 °C, vyšší teplota se neposuzuje.
 - Podmínky jsou vlastní volba: alespoň 5 minut po ustálení a vůz v pohybu alespoň třetinu této doby. Pokud teplota na konci
   ještě stoupá, výsledek se neuvádí.

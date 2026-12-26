@@ -133,6 +133,7 @@ def test_warm_up_is_timed_only_from_a_cold_start():
 def test_curve_starts_with_the_engine():
     points = health.curve(warm_up(89, 10))
     assert points[0]["t"] == 0 and points[0]["v"]["anmWTF"] == pytest.approx(10, abs=1)
+    assert all(p["v"]["dzmNmit"] > health.RUNNING for p in points)
     assert points[-1]["t"] == pytest.approx(599, abs=2) and len(points) <= 301
     assert health.curve(drive((5, IDLE | {"dzmNmit": 0}))) == []
 
