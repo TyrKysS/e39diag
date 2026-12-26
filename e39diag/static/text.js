@@ -26,6 +26,7 @@ export const TEXT = {
       "the car is being read": "probíhá čtení vozu, test lze spustit po jeho dokončení",
       "stop the engine before the test": "Motor běží. Test vyžaduje vypnutý motor a zapnuté zapalování.",
       "this version of the unit cannot be tested": "test není pro tuto verzi jednotky ověřený",
+      "the coding does not show a Touring": "podle kódování jednotky nejde o Touring, zámek se neovládal",
       "connection to the car was lost": "spojení s vozem bylo přerušeno, je nutné vypnout a zapnout zapalování",
       "the unit did not confirm the end of the test": "Jednotka nepotvrdila konec testu. Je nutné vypnout a znovu zapnout zapalování.",
       "this version of the unit is not supported": "tato verze jednotky není podporována",

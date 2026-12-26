@@ -2,8 +2,8 @@
 
 Every request below is written out on purpose. They are exactly what BMW's own jobs send
 through EDIABAS to these versions of the units; nothing is put together from user input.
-Mostly parts that cannot be tried with a normal switch, and the three washer pumps. The starter, the immobiliser,
-the airbag, the brakes and the windows must never be added.
+Mostly parts that cannot be tried with a normal switch, the three washer pumps, and the tailgate and rear window of
+the Touring. The starter, the immobiliser, the airbag, the brakes and the side windows must never be added.
 """
 
 from __future__ import annotations
@@ -24,6 +24,10 @@ CLUSTER, CLIMATE, BODY = 0x80, 0x5B, 0x00
 VARIANTS = {CLUSTER: "KOMBI39C", CLIMATE: "IHKA39_5", BODY: "ZKE3"}
 # BMW's job table for the cluster lists 02 as a good answer as well
 GOOD = {CLUSTER: {ds2.STATUS_OK, 0x02}, CLIMATE: {ds2.STATUS_OK}, BODY: {ds2.STATUS_OK}}
+# Other cars use the output of the rear window to enable the starter, so the coding has to say that this is a Touring
+CODING = b"\x08\x00"  # COD_LESEN_ALLGEMEIN, read only
+E39, TOURING_REAR = 0x01, 0x02  # COD_FZG_TYP, COD_E39_2_HECK_FKT: both in the third byte after the status
+NOT_TOURING = "the coding does not show a Touring"
 NOT_RELEASED = "the unit did not confirm the end of the test"
 
 
@@ -36,6 +40,7 @@ class Component:
     steps: tuple[tuple[str, float], ...]  # request data in hex, seconds to hold it
     switch_off: tuple[str, ...] = ()  # sent before RELEASE, however the test ends
     keep_alive: bool = True
+    lock: bool = False  # opens a lock of the Touring: the coding is checked, the request is sent only once
 
 
 def _needle(key: str, number: str, en: str, cs: str) -> Component:
@@ -62,6 +67,14 @@ def _washer(key: str, output: str, en: str, cs: str, en_watch: str, cs_watch: st
                      {"en": f"The pump runs for 2 seconds. {en_watch}",
                       "cs": f"Čerpadlo se zapne na 2 sekundy. {cs_watch}"},
                      ((f"0c 00 {output} 01", 2.0),), switch_off=(f"0c 00 {output} 00",), keep_alive=False)
+
+
+def _lock(key: str, output: str, en: str, cs: str, en_watch: str, cs_watch: str) -> Component:
+    # a short pulse like a press of the button; the lock must not stay powered
+    return Component(key, BODY, {"en": en, "cs": cs},
+                     {"en": f"{en_watch} Keep the space behind the car clear.",
+                      "cs": f"{cs_watch} Prostor za vozem musí být volný."},
+                     ((f"0c 00 {output} 01", 0.5),), switch_off=(f"0c 00 {output} 00",), keep_alive=False, lock=True)
 
 
 COMPONENTS = {c.key: c for c in (
@@ -98,12 +111,16 @@ COMPONENTS = {c.key: c for c in (
             "Fluid sprays on the headlights at high pressure; the bonnet must be closed.", "Kapalina stříká na světlomety pod vysokým tlakem, kapota musí být zavřená."),
     _washer("washer-intensive", "3b", "Intensive windscreen cleaning", "Intenzivní čištění čelního skla",
             "Fluid sprays on the windscreen.", "Kapalina stříká na čelní sklo."),
+    _lock("tailgate", "3f", "Tailgate release (Touring)", "Otevření zadních dveří (Touring)",
+          "The lock clicks and the tailgate can be lifted.", "Zámek cvakne a zadní dveře lze zvednout."),
+    _lock("tailgate-window", "3e", "Rear window release (Touring)", "Otevření okna zadních dveří (Touring)",
+          "The lock clicks and the rear window can be lifted.", "Zámek cvakne a okno zadních dveří lze zvednout."),
 )}
 
 
-def _send(t: Transport, addr: int, data: bytes) -> None:
+def _send(t: Transport, addr: int, data: bytes, tries: int = TRIES) -> bytes:
     """Repeating is safe: every request sets a state, none of them counts or toggles."""
-    for attempt in range(1, TRIES + 1):
+    for attempt in range(1, tries + 1):
         time.sleep(0.05)
         t.flush_input()
         t.write(ds2.build_frame(addr, data))
@@ -112,12 +129,12 @@ def _send(t: Transport, addr: int, data: bytes) -> None:
             if sender != addr:
                 raise ds2.Ds2Error(f"reply from 0x{sender:02X}, expected 0x{addr:02X}")
         except ds2.Ds2Error:  # damaged on the wire, or nothing came
-            if attempt == TRIES:
+            if attempt == tries:
                 raise
             continue
         if payload[0] in GOOD[addr]:
-            return
-        if payload[0] != 0xA1 or attempt == TRIES:  # A1 means busy
+            return payload
+        if payload[0] != 0xA1 or attempt == tries:  # A1 means busy
             raise ds2.Ds2Error(f"the control unit refused: {ds2.STATUS_NAMES.get(payload[0], hex(payload[0]))}")
 
 
@@ -136,6 +153,10 @@ def check_unit(t: Transport, c: Component) -> None:
     t.configure(9600, PARITY_EVEN)
     if modules.identify(t, c.addr) != VARIANTS[c.addr]:
         raise ds2.Ds2Error("this version of the unit cannot be tested")
+    if c.lock:
+        coding = _send(t, c.addr, CODING)
+        if len(coding) < 4 or coding[3] & (E39 | TOURING_REAR) != E39 | TOURING_REAR:
+            raise ds2.Ds2Error(NOT_TOURING)
 
 
 def run(t: Transport, c: Component, hold: Hold) -> None:
@@ -144,7 +165,7 @@ def run(t: Transport, c: Component, hold: Hold) -> None:
         for request, seconds in c.steps:
             if hold.done():
                 break
-            _send(t, c.addr, bytes.fromhex(request))
+            _send(t, c.addr, bytes.fromhex(request), 1 if c.lock else TRIES)
             end = beat = time.monotonic()
             end += seconds
             while not hold.done() and time.monotonic() < end:

@@ -88,7 +88,7 @@ zařízení USB.
 | Pořadí | Práce | Vůz |
 |---|---|---|
 | 1 | Zbytek zkušební jízdy (iterace 7): čtení chyb před jízdou a po ní | ano, včetně jízdy |
-| 2 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
+| 2 | Topení živě (iterace 18), test zadních dveří z iterace 9 | ano, stojící |
 | 3 | Rychlost živých dat (iterace 11) | ano, stojící |
 | 4 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
 | 5 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
@@ -130,29 +130,35 @@ zdokumentovány.
 
 ### Iterace 9: Test komponent
 
-Rozsah tvoří součásti, které nelze vyzkoušet běžným ovladačem, vyhřívání zadního skla a čerpadla ostřikovačů.
-Světla, stěrače, zamykání, zadní dveře, zrcátka a ventilátor do testu nepatří.
+Rozsah tvoří součásti, které nelze vyzkoušet běžným ovladačem, vyhřívání zadního skla, čerpadla ostřikovačů
+a odemknutí zadních dveří a jejich okna u Touringu. Světla, stěrače, zamykání, zrcátka a ventilátor do testu nepatří.
 
 Hotovo, ověřeno v simulátoru:
 
 - Sdružený přístroj (`KOMBI39C`): vlastní test včetně kontrolek, ručičky rychloměru, otáčkoměru, palivoměru, teploměru a spotřeby, gong.
 - Klimatizace (`IHKA39_5`): displej, šest klapek, vyhřívání zadního skla.
 - Karosérie (`ZKE3`): čerpadla ostřikovačů čelního a zadního skla, světlometů a intenzivního čištění, každé na 2 sekundy.
+- Karosérie (`ZKE3`), jen Touring: odemknutí zadních dveří (`0C 00 3F`, výstup `RERHK`) a jejich okna (`0C 00 3E`, `RERHS`)
+  impulzem 0,5 s. Příkazy byly 26. 12. 2026 zjištěny během úlohy `STEUERN_DIGITAL_GM3` ve vlastním interpretu bez vozu.
 - Ruční označení výsledku u každé položky a uložení protokolu do `logs/tests/`.
-- Všechny příkazy se shodují s příkazy, které odesílá EDIABAS v simulačním režimu.
+- Příkazy ostatních položek se shodují s příkazy, které odesílá EDIABAS v simulačním režimu.
 
 Zbývá:
 
-- Ověření klimatizace na voze (klapky, vyhřívání zadního skla). Ostatní položky byly na voze spuštěny 26. 12. 2026 na Macu
-  a jednotky potvrdily konec každého testu. Výsledek *Nefunguje* u ostřikovačů čelního a zadního skla
-  je mechanická závada vozu, ne aplikace.
+- Ověření zadních dveří a jejich okna na voze.
+
+Přístrojový štít a ostřikovače byly na voze spuštěny 26. 12. 2026 na Macu a jednotky potvrdily konec každého testu. Výsledek
+*Nefunguje* u ostřikovačů čelního a zadního skla je mechanická závada vozu, ne aplikace. Test klimatizace na voze byl z plánu
+vyřazen, klimatizace referenčního vozu není funkční. Položky v aplikaci zůstávají.
 
 Bezpečnostní pravidla:
 
 - Povoleny jsou pouze příkazy z pevného seznamu pro konkrétní verzi jednotky, verze se ověřuje před každým testem.
 - Test lze spustit jen při stojícím motoru. Spuštění se neodkládá: pokud aplikace právě čte vůz, test odmítne.
 - Každá položka se po krátké době vypne. Konec testu, zastavení i chyba vracejí řízení jednotce (`9F`).
-- Startér, imobilizér, airbag, brzdový systém a elektrická okna jsou z testu vyloučeny.
+- Výstup okna zadních dveří slouží u jiných vozů k povolení startéru (`ANLE`). Před odemknutím dveří i okna se proto čte
+  kódování (`08 00`) a test se spustí jen u E39 s funkcí zadních dveří Touringu. Povel k odemknutí se neopakuje.
+- Startér, imobilizér, airbag, brzdový systém a boční okna jsou z testu vyloučeny.
 
 **Kritérium dokončení:** zvolené komponenty reagují na voze a po ukončení testu se jednotky vrátí do běžného provozu.
 
@@ -330,9 +336,10 @@ Ověřeno na voze 26. 12. 2026 (macOS), záznam jízdy, korekce z živých dat p
 
 **Kritérium dokončení:** karta vyhodnotí volnoběh i záznam z jízdy a výsledek odpovídá ručně odečteným hodnotám.
 
-### Iterace 18: Klimatizace a topení živě
+### Iterace 18: Topení živě
 
-Motivace: při čtení 22. 12. 2026 měl vůz aktivní chybu přídavného topení (`32`) v jednotce klimatizace.
+Motivace: při čtení 22. 12. 2026 měl vůz aktivní chybu přídavného topení (`32`) v jednotce klimatizace. Klimatizace referenčního
+vozu není funkční, kompresor a chlazení se proto neověřují.
 
 - Živá data `IHKA39_5` (adresa `5B`), dotazy zjištěny ze souboru SGBD bez vozu:
   - `0B 01` teploty (vnitřní, venkovní, výparník, výměníky tepla, chladicí voda), ventilátor, tlakový snímač a snímač AUC ve voltech,

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from e39diag import components, ds2, modules
 from e39diag.components import COMPONENTS, NOT_RELEASED, Hold, run
-from e39diag.sim import SimDde, SimTransport
+from e39diag.sim import MODULES, SimDde, SimTransport
 from e39diag.transport import TransportError
 from e39diag.web import create_app
 from test_app import APP, DEFS, make_session, until
@@ -34,7 +34,8 @@ def quick(monkeypatch):
     monkeypatch.setattr(modules, "identify", lambda t, addr: components.VARIANTS[addr])
     for key, c in COMPONENTS.items():
         monkeypatch.setitem(COMPONENTS, key, components.Component(
-            c.key, c.addr, c.label, c.expect, tuple((r, min(s, 0.06)) for r, s in c.steps), c.switch_off, c.keep_alive))
+            c.key, c.addr, c.label, c.expect, tuple((r, min(s, 0.06)) for r, s in c.steps), c.switch_off, c.keep_alive,
+            c.lock))
 
 
 def test_every_component_ends_by_giving_control_back():
@@ -48,7 +49,8 @@ def test_nothing_but_the_chosen_parts_is_touched():
     assert {c.addr for c in COMPONENTS.values()} == {0x80, 0x5B, 0x00}
     body = {c.key: [r for r, _ in c.steps] + [*c.switch_off] for c in COMPONENTS.values() if c.addr == 0x00}
     assert body == {"washer": ["0c 00 4b 01", "0c 00 4b 00"], "washer-lights": ["0c 00 3a 01", "0c 00 3a 00"],
-                    "washer-intensive": ["0c 00 3b 01", "0c 00 3b 00"]}
+                    "washer-intensive": ["0c 00 3b 01", "0c 00 3b 00"],
+                    "tailgate": ["0c 00 3f 01", "0c 00 3f 00"], "tailgate-window": ["0c 00 3e 01", "0c 00 3e 00"]}
     for c in COMPONENTS.values():
         for request in [r for r, _ in c.steps] + list(c.switch_off):
             assert request.split()[0] in {0x80: ("30", "0c"), 0x5B: ("07",), 0x00: ("0c",)}[c.addr], c.key
@@ -60,6 +62,26 @@ def test_a_failed_step_still_switches_off():
     with pytest.raises(ds2.Ds2Error):
         run(t, c, Hold(threading.Event()))
     assert t.sent[-3:] == [*c.switch_off, "9f"]
+
+
+@pytest.mark.parametrize("key", ["tailgate", "tailgate-window"])
+def test_locks_open_only_on_a_touring(key, monkeypatch):
+    c = COMPONENTS[key]
+    t = Wire()
+    components.check_unit(t, c)
+    assert c.lock and t.sent == ["08 00"]
+    for third in ("00", "01", "02"):  # E38; E39 saloon; not an E39
+        monkeypatch.setitem(MODULES[0x00], "08 00", f"00 00 {third}" + " 00" * 29)
+        with pytest.raises(ds2.Ds2Error, match=components.NOT_TOURING):
+            components.check_unit(Wire(), c)
+
+
+def test_a_lock_is_not_powered_again_when_the_reply_is_lost():
+    c = COMPONENTS["tailgate"]
+    t = Wire(broken=[c.steps[0][0]])
+    with pytest.raises(ds2.Ds2Error):
+        run(t, c, Hold(threading.Event()))
+    assert t.sent == [c.steps[0][0], *c.switch_off, "9f"]
 
 
 def test_a_unit_that_is_not_released_is_reported():
