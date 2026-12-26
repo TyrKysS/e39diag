@@ -162,10 +162,10 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Živá data podvozku | ověřeno v simulátoru, na voze neověřeno |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
-| Test komponent | ověřeno v simulátoru, příkazy odpovídají EDIABAS, na voze neověřeno |
+| Test komponent | ověřeno na voze kromě klimatizace, příkazy odpovídají EDIABAS |
 | Srovnání živých dat s INPA | neověřeno |
 | Záznam za jízdy | neověřeno |
-| macOS | ověřeno na voze ve starší verzi aplikace: spojení, čtení chyb všech jednotek, živá data při vypnutém motoru (Apple Silicon); záznam a mazání neověřeno |
+| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data při vypnutém motoru, test komponent bez klimatizace (Apple Silicon); karta Podvozek po opravě, záznam a mazání neověřeno |
 | Linux | neověřeno, plánováno později |
 
 Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.

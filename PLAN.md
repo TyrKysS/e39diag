@@ -125,7 +125,9 @@ Hotovo, ověřeno v simulátoru:
 
 Zbývá:
 
-- Ověření na voze: reakce součástí, délka vlastního testu přístrojů, návrat jednotek do běžného provozu.
+- Ověření klimatizace na voze (klapky, vyhřívání zadního skla). Ostatní položky byly na voze spuštěny 26. 12. 2026 na Macu
+  a jednotky potvrdily konec každého testu. Výsledek *Nefunguje* u ostřikovačů čelního a zadního skla
+  je mechanická závada vozu, ne aplikace.
 
 Bezpečnostní pravidla:
 
@@ -183,8 +185,9 @@ Zbývá:
 Bez termínu, ostatní iterace na ní nezávisí.
 
 Stav k 22. 12. 2026: na Macu s procesorem Apple Silicon ověřeno ve starší verzi aplikace spuštění souborem
-`E39 Diag.command`, spojení s vozem, čtení chyb všech jednotek a živá data při vypnutém motoru. Zbývá ověření aktuální
-verze včetně karty Podvozek a diagnostického protokolu, živá data s běžícím motorem, záznam dat, mazání chyb a Linux.
+`E39 Diag.command`, spojení s vozem, čtení chyb všech jednotek a živá data při vypnutém motoru. 26. 12. 2026 ověřena
+aktuální verze včetně testu komponent bez klimatizace. Zbývá karta Podvozek po opravě, živá data s běžícím motorem,
+záznam dat, mazání chyb a Linux.
 
 - Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
 - Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.
@@ -227,8 +230,18 @@ Hotovo, ověřeno v simulátoru:
 - Při otevřené kartě se z motoru čtou jen otáčky, úloha DSC s úhlem natočení se čte dvakrát častěji než ostatní.
 - Simulátor odpovídá s rozložením bajtů, které úlohy SGBD čtou.
 
-Zbývá ověřit na voze: střídání dotazů na motor a jednotky DS2 na jedné lince, shodu hodnot s INPA, směr úhlu natočení
-(kladný úhel aplikace zobrazuje jako natočení doleva) a obnovovací frekvenci.
+Zjištěno na voze 26. 12. 2026 (Mac, vypnutý motor): úhel z DSC a ze snímače se shodoval (4,2°), spínače brzd reagovaly.
+Karta ale hlásila výpadky. Příčiny podle záznamu komunikace a opravy, ověřené zatím jen automatickými testy:
+
+- Snímač nepřijal dotaz odeslaný do 5 ms po odpovědi motoru (19 z 19). Před dotazem se nyní čeká alespoň 30 ms.
+- Snímač čtení odmítal (`B0`) přibližně od 6 s po identifikaci. Ta se nyní posílá před každým čtením jako v úlohách BMW.
+- DSC po 200 s bez dotazů neodpovídala. Po přestávce se nyní znovu identifikuje.
+- Motor zmeškal dotaz odeslaný hned po odpovědi DSC s otáčkami kol (18 z 18). Po čtení podvozku se nyní čeká 30 ms.
+- Závada se hlásí až po dvou neúspěšných čteních za sebou a staré hodnoty se přestanou zobrazovat.
+- Spínač brzdového pedálu hlásí 1 při uvolněném pedálu, aplikace jeho stav obrací.
+
+Zbývá ověřit na voze: opravy výše, ruční brzdu, shodu hodnot s INPA, směr úhlu natočení (kladný úhel aplikace zobrazuje
+jako natočení doleva) a obnovovací frekvenci.
 
 Rozsah:
 
