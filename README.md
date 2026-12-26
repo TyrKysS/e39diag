@@ -1,262 +1,169 @@
 # e39diag
 
-Multiplatformní diagnostický nástroj pro **BMW E39 530d** s motorem M57. Komunikuje s řídicími jednotkami přes kabel K+DCAN
-a ve webovém rozhraní zobrazuje živá data motoru a podvozku a chybové kódy celého vozu v češtině a angličtině.
+[Česky](README.cs.md)
 
-![Živá data motoru](docs/engine.png)
+A diagnostic tool for the **BMW E39 530d** with the M57 engine. It talks to the control units over a K+DCAN cable and shows
+live values of the engine, chassis and heating and the fault codes of the whole car in a web page, in English and Czech.
+It runs on Windows, macOS and Linux and needs no BMW software or files.
 
-## O projektu
+![Live engine values](docs/engine.png)
 
-Nástroj INPA je vázaný na systém Windows a data z řídicích jednotek zobrazuje převážně v němčině. e39diag poskytuje základní
-diagnostické funkce bez těchto omezení: vlastní implementaci komunikačních protokolů, moderní rozhraní a překlad popisů chyb
-i měřených veličin.
+## About
 
-Projekt je určen majitelům BMW E39 530d s motorem M57 a řídicí jednotkou DDE 4.0. Referenčním vozem je E39 530d Touring,
-rok výroby 2002, 142 kW, manuální převodovka.
+INPA is tied to Windows and shows most of its data in German. e39diag covers the basic diagnostic jobs without these limits.
+The communication protocols, the decoding of the replies and all fault descriptions are the project's own.
 
-## Funkce
+It is a narrow tool, made for one car and checked on it: an E39 530d Touring built in 2002, 142 kW, manual gearbox, engine
+control unit DDE 4.0. Other cars of the series can have other versions of the control units. The app recognises them and says
+so instead of guessing.
 
-- **Živá data:** přibližně 160 měřených veličin, grafy skutečných a požadovaných hodnot plnicího tlaku, tlaku v railu
-  a hmotnosti nasávaného vzduchu.
-- **Korekce vstřikovaného množství** pro jednotlivé válce.
-- **Zdraví motoru:** porovnání tlaků a korekcí vstřiku s orientačními mezemi, z živých dat i ze záznamu jízdy,
-  průběh ohřevu motoru a kontrola termostatu.
-- **Živá data podvozku:** úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd
-  a stav spínačů.
-- **Topení:** teploty výměníků a interiéru, vodní ventily, přídavné čerpadlo, poloha klapek a chyby jednotky klimatizace.
-  Na voze zatím neotestováno.
-- **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
-  Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
-- **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
-- **Test komponent:** přístroje, gong, displej a klapky klimatizace, vyhřívání zadního skla, ostřikovače,
-  otevření zadních dveří a jejich okna u Touringu, vnější světla postupně po jednom.
-- **Porovnání dvou čtení** celého vozu: nové, zmizelé a trvající závady.
-- **Diagnostický protokol:** přehled čtení vozu ve formátu HTML k tisku nebo uložení do PDF.
-- **Záznam dat** do formátu CSV a jejich prohlížení v aplikaci.
-- **Simulátor vozu** pro vývoj a testování.
+## Features
 
-| Chybové kódy | Korekce po válcích |
+- **Live values:** about 160 engine values, charts of actual against requested boost pressure, rail pressure and air mass.
+- **Injection correction** for every cylinder.
+- **Engine health:** pressures and corrections against rough limits, from live values or a recorded drive, the warm-up
+  of the engine and a thermostat check.
+- **Chassis:** steering angle from the DSC and from the sensor, wheel speeds, yaw rate, lateral acceleration, brake pressure
+  and switches.
+- **Heating:** temperatures of the heater cores and the cabin, water valves, auxiliary pump, flap positions.
+- **Faults of the whole car:** engine, ABS/DSC, airbag, instrument cluster, lights, immobiliser, body, climate control,
+  steering angle sensor and steering wheel buttons, with the state, the count and the stored conditions where the unit has them.
+- **Clearing faults** in chosen units, with a confirmation, a backup of the previous state and a second reading.
+- **Component test:** gauges, gong, climate display and flaps, rear window heating, washers, tailgate and its window
+  on the Touring, exterior lights one by one.
+- **Comparison of two readings** of the car, and a **report** in HTML for printing or saving as PDF.
+- **Recording** to CSV with a viewer in the app.
+- **Simulator** of the car, to try everything without a cable.
+
+| Fault codes | Heating |
 |---|---|
-| ![Chybové kódy](docs/faults.png) | ![Korekce po válcích](docs/cylinders.png) |
+| ![Fault codes](docs/faults.png) | ![Heating](docs/heating.png) |
+| **Chassis** | **Engine health** |
+| ![Chassis](docs/chassis.png) | ![Engine health](docs/health.png) |
+| **Injection correction** | **Component test** |
+| ![Injection correction by cylinder](docs/cylinders.png) | ![Component test](docs/components.png) |
 
-## Požadavky
+All pictures come from the simulator, their values are invented.
 
-- kabel K+DCAN s převodníkem FTDI a přepínačem pinů 7 a 8
-- [uv](https://docs.astral.sh/uv/)
-- soubory SGBD z instalace EDIABAS (nejsou součástí repozitáře, vyžaduje je i simulátor)
+## Installation
 
-## Instalace
+You need a K+DCAN cable with an FTDI chip and a switch that joins pins 7 and 8, and [uv](https://docs.astral.sh/uv/).
 
-**1. Instalace uv**
-
-| Systém | Příkaz |
+| System | Install uv |
 |---|---|
 | Windows | `winget install astral-sh.uv` |
 | macOS | `brew install uv` |
 | Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 
-**2. Stažení projektu**
-
 ```bash
 git clone https://github.com/TyrKysS/e39diag.git
 cd e39diag
+uv run e39diag app --sim    # try it with the simulator
 ```
 
-**3. Import definic ze souborů SGBD**
+Windows needs the FTDI driver, macOS and Linux bring their own. On Linux the user needs access to the serial port,
+on Debian and Ubuntu that means the `dialout` group.
+
+## Use
+
+1. Set the switch of the cable so that pins 7 and 8 are joined. Connect it to the car and the computer.
+2. Turn the ignition on and close any other program that uses the cable.
+3. Start the app:
 
 ```bash
-uv run e39diag extract                                      # výchozí umístění C:\EDIABAS\Ecu
-uv run e39diag extract --sgbd /cesta/k/Ecu/D40M57A1.prg     # vlastní umístění
+uv run e39diag app
 ```
 
-Definice se uloží do `data/private/`. Složku lze přenést na další počítače, na kterých EDIABAS není nainstalován.
-Karta *Podvozek* potřebuje ze složky `data/private/sgbd/` soubory `D_0056.grp`, `D_0057.grp`, `dsc57.prg` a `lws5_1b.prg`,
-karta *Topení* soubory `D_005B.grp` a `IHKA39_5.prg`, které import zkopíruje spolu s ostatními.
+The page opens at `http://127.0.0.1:8039`. On macOS the file `E39 Diag.command` starts it too. If there is no connection,
+the page shows the likely cause.
 
-**4. Nastavení systému**
+**Injection correction.** The control unit reports the corrections only after the test on the *Cylinders* tab is started.
+The test stores nothing and ends with the button or when the app is closed.
 
-- **Windows:** vyžaduje ovladač FTDI.
-- **macOS:** ovladač je součástí systému.
-- **Linux:** ovladač je součástí jádra. Uživatel musí mít přístup k sériovému portu, v distribucích Debian a Ubuntu členstvím
-  ve skupině `dialout`.
+**Engine health.** The limits are a rough guide. They come from *M57 Fehlersuche* 3.09 (U. Sendrowski), not from BMW. A value is
+judged only when its measuring condition is met. For the values from a drive, start recording before starting the engine,
+drive with a stretch of full throttle, stop the recording and choose it as the data source. The thermostat check needs
+a cold start and at least 5 minutes of driving after the temperature has settled.
 
-## Použití
+**Clearing faults.** Available after reading the whole car, with the ignition on and the engine off. The previous state is
+saved to `logs/cleared/`.
 
-1. Nastavit přepínač kabelu do polohy s propojenými piny 7 a 8 a kabel připojit k vozu a počítači.
-2. Zapnout zapalování a ukončit ostatní programy, které kabel používají.
-3. Spustit aplikaci:
+**Component test.** Needs the ignition on and the engine off. Every test ends by itself after a short time. For the lights,
+the light switch must be off. If a unit does not confirm the end of a test, the app asks for the ignition to be switched off and on.
 
-```bash
-uv run e39diag app          # připojení k vozu
-uv run e39diag app --sim    # simulátor
-```
+Everything is stored locally in the `logs/` folder: recordings, readings of the car, reports, test results and the communication
+with the car. Nothing is sent anywhere.
 
-Rozhraní je dostupné na adrese `http://127.0.0.1:8039`. V systému macOS lze aplikaci spustit také souborem `E39 Diag.command`.
+### Command line
 
-### Korekce po válcích
-
-Řídicí jednotka korekce poskytuje až po spuštění testu tlačítkem na kartě *Válce*. Test nemění uložená data a ukončí se
-tlačítkem nebo zavřením aplikace.
-
-### Zdraví motoru
-
-Karta *Zdraví motoru* porovná naměřené hodnoty s mezemi a u každé uvede, zda je v pořádku, mimo meze, nebo nezměřena. Meze jsou
-orientační, pocházejí z návodu *M57 Fehlersuche* 3.09 (U. Sendrowski), nikoli od BMW. Hodnoty při volnoběhu se vyhodnocují
-z živých dat, hodnoty z jízdy ze záznamu:
-
-1. Zapnout zapalování, otevřít kartu *Zdraví motoru* a stisknout *Nahrávat* ještě před startem motoru.
-2. Nastartovat. Na zahřátém motoru při volnoběhu spustit test na kartě *Válce*, záznam přitom pokračuje.
-3. Při jízdě zařadit úsek s plným plynem. Aplikaci obsluhuje spolujezdec.
-4. Zastavit záznam a zvolit ho na kartě jako *Zdroj dat*. Při živých datech zůstávají hodnoty z jízdy nezměřené.
-
-Průběh hodnot při jízdě zobrazuje karta *Motor*. Přepnutí karty záznam nepřeruší.
-
-U záznamu se zobrazí také průběh ohřevu motoru. Pro dobu ohřevu a kontrolu termostatu musí záznam začít před startem studeného
-motoru a pokračovat za jízdy alespoň 5 minut po ustálení teploty. Ustálená teplota pod 85 °C se označí jako možná závada
-termostatu. Spuštěná aplikace brání uspání počítače při nečinnosti, víko ale musí zůstat otevřené.
-
-### Podvozek
-
-Karta *Podvozek* zobrazuje živá data jednotky DSC a snímače natočení volantu. Podporovány jsou verze `DSC57`
-a `LWS5_1B`. Při otevřené kartě se z motoru čtou jen otáčky. Záznam spuštěný na této kartě obsahuje hodnoty podvozku.
-
-### Topení
-
-Karta *Topení* zobrazuje živá data jednotky klimatizace ve verzi `IHKA39_5` a jen čte. Skutečná teplota výměníku má při topení
-a zahřátém motoru sledovat požadovanou. Chyby jednotky pocházejí z posledního čtení celého vozu. Karta byla zatím vyzkoušena jen v simulátoru,
-na voze otestována není.
-
-### Mazání chyb
-
-Mazání je dostupné po načtení celého vozu. Zahrnuje označené jednotky, bez označení všechny podporované jednotky s uloženou
-chybou. Podmínkou je zapnuté zapalování a vypnutý motor. Původní stav se ukládá do `logs/cleared/`.
-
-### Test komponent
-
-Karta *Test* obsahuje součásti, které nelze vyzkoušet běžným ovladačem, vyhřívání zadního skla, tři čerpadla ostřikovačů
-odemknutí zadních dveří a jejich okna u Touringu a vnější světla. Světla se rozsvěcují po jednom a aplikace zobrazuje název
-právě rozsvíceného, přepínač světel musí být vypnutý. Podmínkou je zapnuté zapalování a vypnutý motor. Každý test se po krátké době sám ukončí, lze jej také zastavit. Výsledek se označí tlačítkem
-*Funguje* nebo *Nefunguje*. Pokud jednotka nepotvrdí konec testu, aplikace vyzve k vypnutí a zapnutí zapalování.
-
-### Porovnání čtení
-
-Na kartě *Chyby* lze porovnat dvě uložená čtení celého vozu, například před jízdou a po ní. Jednotky, které se v některém
-z nich nepodařilo přečíst, se uvádějí zvlášť.
-
-### Diagnostický protokol
-
-Tlačítko *Protokol* na kartě *Chyby* vytvoří přehled posledního čtení celého vozu a otevře ho v nové záložce prohlížeče.
-Protokol obsahuje souhrn, chyby podle jednotek s verzemi jednotek, výsledek mazání, pokud čtení následovalo po mazání,
-a změny oproti dřívějšímu čtení. Dřívějším čtením je čtení zvolené v porovnání, jinak čtení předchozí. Výsledky testu
-komponent ze stejného dne se přidávají také. Protokol se ukládá do `logs/reports/` a do PDF se převede tiskem z prohlížeče.
-
-### Uložené soubory
-
-| Složka | Obsah |
+| Command | Purpose |
 |---|---|
-| `logs/recordings/` | živá data ve formátu CSV, ukládají se po stisku tlačítka *Nahrávat* |
-| `logs/scans/` | čtení celého vozu |
-| `logs/cleared/` | stav jednotek před mazáním chyb a výsledek mazání |
-| `logs/tests/` | výsledky testu komponent |
-| `logs/reports/` | diagnostické protokoly |
-| `logs/comm/` | průběh komunikace při čtení a mazání chyb a při testu komponent |
+| `uv run e39diag ports` | list the serial ports |
+| `uv run e39diag probe` | check the communication with the engine control unit |
+| `uv run e39diag live --csv` | live values, recorded to CSV |
+| `uv run e39diag faults` | faults of the engine |
+| `uv run e39diag faults --all` | faults of the whole car |
 
-Data ze simulátoru se ukládají odděleně do `logs/recordings/simulator/`.
+`live` and `faults` take `--lang en` or `--lang cs`.
 
-### Řešení potíží
+## What has been checked on the car
 
-Při neúspěšném spojení rozhraní zobrazí pravděpodobnou příčinu: odpojený kabel, obsazený port, chybějící oprávnění, chybějící
-spojení s vozem nebo vypnuté zapalování. Průběh komunikace za posledních několik minut lze stáhnout na kartě *Záznamy*.
+The decoding in this version is new and **has not been run on the car yet**. It was compared with BMW's own programs over about
+76,000 replies, including the stored replies of the car, and gives the same results. The table shows what was checked on the car with the
+previous version, which sent the same kinds of requests but decoded the replies with BMW's files.
 
-### Příkazová řádka
-
-| Příkaz | Popis |
+| Area | State |
 |---|---|
-| `uv run e39diag ports` | seznam sériových portů |
-| `uv run e39diag probe` | ověření komunikace s řídicí jednotkou motoru |
-| `uv run e39diag live --csv` | živá data se záznamem do CSV |
-| `uv run e39diag faults` | chybové kódy motoru |
-| `uv run e39diag faults --all` | chybové kódy celého vozu |
+| Faults of the engine | checked, the codes match INPA |
+| Faults of the whole car | checked, 10 units answered |
+| Live engine values and recording | checked, 61 minutes of driving without a gap over 2 s |
+| Live values compared with INPA | not checked |
+| Injection correction | checked |
+| Engine health and warm-up | checked on a drive; the rail pressure while starting was not caught |
+| Chassis | checked with the engine off |
+| Heating | **simulator only** |
+| Clearing faults | checked in 7 units |
+| Component test | checked except the climate display, the rear window heating and the front lights on their own |
+| Windows 11 | checked |
+| macOS | checked except clearing faults |
+| Linux | **not checked on a car**, only the automatic tests |
 
-Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo `--lang en`.
+## Limits
 
-## Stav testování
+- Supported versions: engine `DDE40KW0`, `DSC57`, airbag `MRS4`, cluster `KOMBI39C`, lights `LCM_III`, `EWS3`, body `ZKE3`, climate
+  control `IHKA39_5`, steering angle sensor `LWS5_1B`, steering wheel buttons `MFL2`. Other units are reported as not supported.
+- Faults of the airbag can be read but not cleared.
+- Live values refresh about three times a second.
+- Some requests get damaged on the line while the whole car is read. The app repeats them; the cause is not known yet.
+- There is no coding and no programming of control units.
 
-| Oblast | Stav |
-|---|---|
-| Čtení chyb motoru | ověřeno na voze, kódy odpovídají INPA |
-| Čtení chyb celého vozu | ověřeno na voze, 10 komunikujících jednotek |
-| Živá data s běžícím motorem | ověřeno na voze |
-| Korekce po válcích | ověřeno na voze |
-| Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
-| Topení | ověřeno v simulátoru, na voze neověřeno |
-| Zdraví motoru a průběh ohřevu | ověřeno na voze při jízdě (macOS), tlak v railu při startu se nepodařilo zachytit |
-| Záznam do CSV | ověřeno na voze |
-| Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
-| Test komponent | ověřeno na voze kromě displeje klimatizace a vyhřívání zadního skla, příkazy odpovídají úlohám BMW |
-| Srovnání živých dat s INPA | neověřeno |
-| Záznam za jízdy | ověřeno na voze, 61 minut bez výpadku delšího než 2 s (macOS) |
-| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data i při jízdě, záznam, test komponent bez klimatizace, karta Podvozek při vypnutém motoru (Apple Silicon); mazání chyb neověřeno |
-| Linux | neověřeno, plánováno později |
+## Development
 
-Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
-
-## Známá omezení
-
-- Živá data jsou podporována pouze pro řídicí jednotku DDE 4.0 motoru M57 (varianta `DDE40KW0`). Jinou jednotku aplikace rozpozná
-  a živá data ani mazání nepovolí.
-- Živá data podvozku jsou podporována pouze pro verze jednotek z referenčního vozu (`DSC57`, `LWS5_1B`), topení pro `IHKA39_5`.
-- Mazání chyb je povoleno pouze pro ověřené verze jednotek, tedy verze z referenčního vozu.
-- Mazání chyb airbagu není podporováno.
-- Obnovovací frekvence živých dat je přibližně 3 Hz. Nárůst tlaku v railu při rychlém startu proto nemusí být zachycen.
-- Při čtení celého vozu se některé dotazy na lince poškodí. Aplikace je opakuje, příčina zatím není známa.
-- České a anglické překlady názvů veličin a chyb nejsou součástí repozitáře. Bez nich se zobrazují původní německé texty.
-- Test komponent je povolen pouze pro verze jednotek z referenčního vozu (`KOMBI39C`, `IHKA39_5`, `ZKE3`, `LCM_III`).
-- Kódování a programování jednotek není podporováno.
-
-## Plán vývoje
-
-| Iterace | Obsah |
-|---|---|
-| 7 | čtení chyb před jízdou a po ní, spolehlivost komunikace |
-| 9 | test komponent: displej klimatizace a samostatný test předních světel na voze |
-| 10 | simulátor a překlady nezávislé na souborech BMW |
-| 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 13 | zveřejnění: licence, anglická dokumentace, první vydání |
-| 14 | ověření v macOS a Linuxu, bez termínu |
-| 15 | srovnání živých dat motoru a podvozku s INPA, kalibrace snímače natočení volantu |
-| 18 | živá data topení |
-| 20 | upozornění za jízdy, odhad zahřátí oleje |
-
-Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
-
-## Vývoj
-
-Aplikace je napsána v jazyce Python s využitím knihoven FastAPI a pyserial, rozhraní v JavaScriptu bez frameworku.
+Python with FastAPI and pyserial, JavaScript without a framework.
 
 ```bash
 uv run pytest
 ```
 
-| Modul | Účel |
+| Module | Purpose |
 |---|---|
-| `transport.py` | sériová komunikace |
-| `kwp.py`, `ds2.py` | protokoly KWP2000\* a DS2 |
-| `best2.py` | interpret programů ze souborů SGBD |
-| `dde.py`, `modules.py` | řídicí jednotka motoru, ostatní řídicí jednotky |
-| `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
-| `components.py` | test komponent |
-| `chassis.py` | živá data DSC, snímače natočení volantu a topení |
-| `health.py` | zdraví motoru, vyhodnocení živých dat a záznamů |
-| `compare.py` | porovnání dvou čtení vozu |
-| `awake.py` | ochrana proti uspání počítače při běhu aplikace |
-| `report.py` | diagnostický protokol |
-| `sim.py` | simulátor vozu |
+| `transport.py`, `kwp.py`, `ds2.py` | serial line, protocols KWP2000\* and DS2 |
+| `dde.py`, `modules.py` | engine control unit, other control units |
+| `decode.py`, `data/` | meaning of the replies, texts of values and faults |
+| `chassis.py`, `components.py` | live values of the chassis and heating, component test |
+| `health.py`, `compare.py`, `report.py` | engine health, comparison of two readings, report |
+| `session.py`, `web.py`, `static/` | connection, API and web page |
+| `sim.py` | simulator |
 
-Referencí pro chování instrukcí SGBD byl projekt [EdiabasLib](https://github.com/uholeschak/ediabaslib).
+`tools/compare_bmw.py` compares the decoding with BMW's programs. It is meant for development, needs the files of an EDIABAS
+installation and is not used by the app. The project contains no BMW files or texts; the behaviour of the instructions in
+those files was checked against [EdiabasLib](https://github.com/uholeschak/ediabaslib).
 
-## Upozornění
+Plans and technical notes are in [PLAN.md](PLAN.md), in Czech.
 
-Software je poskytován bez záruky. Mazání chyb mění obsah paměti řídicích jednotek. Aplikaci nesmí za jízdy obsluhovat řidič.
+## Licence and disclaimer
 
-Projekt není spojen se společností BMW AG. BMW, INPA a EDIABAS jsou označení příslušných vlastníků.
+[GPL-3.0](LICENSE). The software comes without any warranty. Clearing faults changes the memory of the control units. The driver
+must not operate the app while driving.
+
+The project is not connected with BMW AG. BMW, INPA and EDIABAS belong to their owners.

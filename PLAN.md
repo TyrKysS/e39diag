@@ -19,7 +19,7 @@ ověření na skutečném voze a vyhodnocení naměřených hodnot, nikoli poče
 ├──────────────────────────────────────────────┤
 │ API a správa spojení (FastAPI)               │  web.py, session.py
 ├───────────────────────┬──────────────────────┤
-│ Řídicí jednotka motoru│ Ostatní jednotky     │  dde.py | modules.py, best2.py
+│ Řídicí jednotka motoru│ Ostatní jednotky     │  dde.py | modules.py, decode.py
 ├───────────────────────┼──────────────────────┤
 │ KWP2000*              │ DS2                  │  kwp.py | ds2.py
 ├───────────────────────┴──────────────────────┤
@@ -50,11 +50,11 @@ zařízení USB.
 
 ### Definice jednotek
 
-- Chyby ostatních jednotek dekódují původní programy ze souborů SGBD ve vlastním interpretu. Povoleny jsou pouze úlohy pro
-  inicializaci, identifikaci a čtení chyb.
-- Pro jednotku motoru referenčního vozu vybírá skupinový soubor variantu `DDE40KW0`. Definice veličin pocházejí z `D40M57A1`,
-  veličiny neplatné pro `DDE40KW0` jsou vyřazeny.
-- Soubory SGBD a texty z nich nejsou součástí repozitáře a ukládají se do `data/private/`.
+- Význam odpovědí všech jednotek určuje `decode.py`: verze jednotky, uložené chyby a živá data podvozku a topení.
+- Veličiny motoru, čísla chyb a texty jsou v `e39diag/data/`. Texty jsou napsané vlastními slovy.
+- Podporovány jsou verze jednotek referenčního vozu. Jiná verze se označí za nepodporovanou, význam se neodhaduje.
+- Interpret programů BMW (`tools/best2.py`) slouží jen srovnávacímu nástroji. Soubory BMW nejsou součástí repozitáře, pro vývoj
+  se ukládají do `data/private/`.
 
 ### Bezpečnostní opatření
 
@@ -90,8 +90,8 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Nezávislost na souborech BMW (iterace 10) | až závěrečné ověření |
-| 2 | Příprava na zveřejnění: licence, anglické README, obrázky, automatické testy (iterace 13) | není potřeba |
+| 1 | Nezávislost na souborech BMW (iterace 10): ověření na voze a sloučení do `main` | ano, stojící |
+| 2 | Příprava na zveřejnění (iterace 13), hotovo | není potřeba |
 | při nejbližší jízdě | Topení živě (iterace 18), hotovo v simulátoru: záznam závady nad 2200 ot/min | ano, za jízdy |
 | při nejbližší jízdě | Displej klimatizace a přední světla (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
 | 3 | Upozornění za jízdy a odhad zahřátí oleje (iterace 20) | ano, včetně jízdy |
@@ -101,7 +101,7 @@ zařízení USB.
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 Aplikace je určena pro Windows, macOS a Linux a každá iterace má fungovat ve všech třech systémech. Vývoj a měření mohou
-probíhat v kterémkoli z nich, stačí složka `data/private/`. Windows s INPA vyžaduje jen iterace 15.
+probíhat v kterémkoli z nich. Windows s INPA vyžaduje jen iterace 15.
 
 ### Iterace 7: Zkušební jízda a měření na voze
 
@@ -179,9 +179,9 @@ Bezpečnostní pravidla:
 Cíl: aplikace i simulátor fungují ihned po stažení, bez souborů SGBD a bez složky `data/private/`. Práce probíhá ve větvi
 `without-bmw-files`, do `main` se sloučí až po ověření na voze.
 
-Kde dnes aplikace soubory BMW potřebuje (zjištěno 26. 12. 2026):
+Hotovo 26. 12. 2026 kromě ověření na voze. Kde aplikace soubory BMW potřebovala:
 
-| Část | Dnešní zdroj | Náhrada |
+| Část | Původní zdroj | Náhrada |
 |---|---|---|
 | Živá data motoru, 160 veličin | `dde.json`, `translations.txt` | vlastní soubor: adresa, přepočet, jednotka, vlastní název |
 | Chyby motoru, 61 kódů a 110 příčin | `dde.json`, `translations.txt` | vlastní texty, vlastní čtení uložených podmínek |
@@ -194,33 +194,37 @@ Mazání chyb a test komponent posílají vlastní pevné dotazy, soubory potře
 Pravidla:
 
 - Podporují se verze jednotek referenčního vozu: `DDE40KW0`, `DSC57`, `MRS4`, `KOMBI39C`, `LCM_III`, `EWS3`, `ZKE3`, `IHKA39_5`,
-  `LWS5_1B` a `MFL2`. U jiné verze se zobrazí jen čísla chyb s upozorněním, význam se neodhaduje. Mazání, test komponent
-  a živá data zůstanou u jiné verze zakázané.
+  `LWS5_1B` a `MFL2`. Jiná verze se označí za nepodporovanou a chyby se z ní nečtou, protože rozložení jejích záznamů není známé.
+  Mazání, test komponent a živá data zůstávají u jiné verze zakázané.
 - Do repozitáře se neuloží soubory BMW, německé texty ani jejich doslovné překlady. Popisy v češtině a angličtině se napíší znovu
   vlastními slovy. Adresy, čísla chyb a přepočty se uvádějí jako technické údaje.
 - Stejný postup používá Klemme15: vlastní texty a žádná data BMW v repozitáři.
-- Seznam povolených dotazů na lince se nerozšíří. Přihlášení k airbagu se nadále neposílá.
+- Seznam povolených dotazů na lince se nerozšíří. Přihlášení k airbagu se nadále neposílá, nově ho odmítne i kontrola dotazů.
 
 Kroky, po každém projdou všechny testy:
 
 1. **Srovnávací nástroj.** Porovná vlastní dekodér s dosavadním interpretem nad stejnými odpověďmi: skutečnými z vozu
    a vytvořenými pro každý kód chyby. Spouští se jen na počítači se soubory BMW.
    Hotovo 26. 12. 2026: `tools/compare_bmw.py`, přibližně 76 000 odpovědí pro chyby, verze jednotek a živá data podvozku
-   a topení. Veličiny motoru doplní krok 2.
+   a topení. Po dokončení kroků 2 až 6 se výsledky ve všech částech shodují.
 2. **Živá data motoru.** Vlastní soubor veličin v `e39diag/data/`.
    Hotovo 26. 12. 2026: `engine_values.csv`, 158 veličin s novými názvy. Adresy, přepočty a jednotky se shodují se souborem BMW.
    Názvy veličin karty *Zdraví motoru* se nesmí měnit, podle nich se čtou starší záznamy jízd.
-3. **Podvozek a topení.** Vlastní přepočet osmi odpovědí.
-4. **Rozpoznání verze jednotek.**
-5. **Chyby motoru** včetně uložených podmínek.
+3. **Podvozek a topení.** Vlastní přepočet osmi odpovědí. Hotovo 26. 12. 2026.
+4. **Rozpoznání verze jednotek.** Hotovo 26. 12. 2026.
+5. **Chyby motoru** včetně uložených podmínek. Hotovo 26. 12. 2026: 61 kódů a 97 příčin. Příčiny odpovídají přímo variantě
+   `DDE40KW0`, dříve se v seznamu chyb používaly z příbuzného souboru `D40M57A1`.
 6. **Chyby ostatních jednotek**, po jedné: nejprve `DSC57`, `MRS4`, `IHKA39_5` a `LCM_III`, poté ostatní.
-7. **Simulátor** bez dalších souborů. Testy, které se dnes bez souborů BMW přeskakují, poběží všude.
-8. **Úklid.** Z aplikace zmizí import a interpret SGBD (`sgbd.py`, `best2.py`, příkaz `extract`). Interpret zůstane jen jako
-   součást srovnávacího nástroje pro vývoj.
-9. **Ověření na voze:** čtení celého vozu, živá data motoru, podvozku a topení ve srovnání s verzí v `main`.
+   Hotovo 26. 12. 2026: 542 kódů osmi jednotek, `MFL2` paměť chyb nemá.
+7. **Simulátor** bez dalších souborů. Testy, které se bez souborů BMW přeskakovaly, běží všude.
+   Hotovo 26. 12. 2026, přeskakují se jen čtyři testy samotného srovnání s programy BMW.
+8. **Úklid.** Z aplikace zmizel import a interpret SGBD (`sgbd.py`, `best2.py`, příkaz `extract`). Interpret zůstal ve složce
+   `tools/` jako součást srovnávacího nástroje pro vývoj. Hotovo 26. 12. 2026.
+9. **Ověření na voze:** čtení celého vozu, živá data motoru, podvozku a topení ve srovnání s verzí v `main`. Zbývá, poté sloučení do `main`.
 
 Zjištěno 26. 12. 2026 z programů BMW, jak jednotky posílají více uložených chyb najednou:
 
+- `KOMBI39C` nejvýše pět chyb v jedné odpovědi.
 - `MRS4` po jedné, od poslední k první. `IHKA39_5` po dvou, dotaz obsahuje pořadí první z nich. `LCM_III` ve čtyřech blocích.
 - `ZKE3` bez úvodního počtu, ten se zjišťuje předem samostatným dotazem. Ostatní jednotky DS2 posílají počet a všechny chyby.
 
@@ -253,7 +257,7 @@ Porovnání dvou záznamů bylo z plánu vyřazeno, záznamy lze projít ručně
 
 Příprava navazuje na iteraci 10 ve stejné větvi. Přepnutí repozitáře na veřejný je samostatné rozhodnutí bez termínu.
 
-Příprava:
+Příprava, hotovo 26. 12. 2026:
 
 1. Licence GPL-3.0: soubor `LICENSE`, údaj v `pyproject.toml` a README. Stejnou má EdiabasLib, který byl referencí pro interpret
    SGBD, i Klemme15.
@@ -323,11 +327,11 @@ Průzkum ve Windows:
 Hotovo, ověřeno na voze při vypnutém motoru:
 
 - Karta *Podvozek*: úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd,
-  napětí, spínače a stav čerpadla a relé ventilů. Hodnoty přepočítávají úlohy SGBD `STATUS_IO_LESEN_*` a `STATUS_SG_ONLINE`.
+  napětí, spínače a stav čerpadla a relé ventilů. Hodnoty přepočítává `decode.py`.
 - Na lince jsou povoleny jen dotazy `0B 00` až `0B 02` pro DSC a `1B 01` pro snímač. Čtou se jen verze `DSC57`
-  a `LWS5_1B`, verze se ověří jednou za spojení. Kratší odpověď, než úloha dekóduje, se odmítne.
+  a `LWS5_1B`, verze se ověří jednou za spojení. Kratší odpověď, než je potřeba, se odmítne.
 - Při otevřené kartě se z motoru čtou jen otáčky, úloha DSC s úhlem natočení se čte dvakrát častěji než ostatní.
-- Simulátor odpovídá s rozložením bajtů, které úlohy SGBD čtou.
+- Simulátor odpovídá se stejným rozložením bajtů jako vůz.
 
 Zjištěno na voze 26. 12. 2026 (Mac, vypnutý motor): úhel z DSC a ze snímače se shodoval (4,2°), spínače brzd reagovaly.
 Karta ale hlásila výpadky. Druhý test na voze po opravě z téhož dne, asi 4 minuty:
@@ -484,7 +488,7 @@ držela mezi 87 a 93 °C s mediánem 91 °C. Jednotka venkovní teplotu (`camT_U
 | Orientační meze označí zdravý motor za vadný nebo naopak | uvedení zdroje a podmínky měření, žádné závěry bez splněné podmínky |
 | Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 14, nastavitelné pauzy |
 | Jiné verze jednotek v ostatních vozech | kontrola verzí před čtením živých dat a mazáním |
-| Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 10 |
+| Práva k souborům a textům BMW | aplikace používá jen vlastní texty a dekódování, soubory BMW zůstávají mimo repozitář |
 | Nechtěný pohyb nebo trvalé sepnutí komponenty při testu | pevný seznam příkazů, časové omezení, ukončení diagnostiky |
 | Nestabilita při vyšší přenosové rychlosti | zachování režimu 9600 Bd jako výchozího |
 | Chybná kalibrace snímače natočení volantu ovlivní funkci DSC | pevný seznam příkazů, kontrola podmínek, kontrolní čtení |

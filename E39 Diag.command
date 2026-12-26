@@ -22,10 +22,6 @@ if ! command -v uv >/dev/null; then
   echo "(Nemáš-li Homebrew, návod je na https://docs.astral.sh/uv/)"
   finish 1
 fi
-if [ ! -f data/private/dde.json ]; then
-  echo "Chybí složka data/private. Zkopíruj ji celou z Windows PC vedle tohoto souboru."
-  finish 1
-fi
 echo "Spouštím E39 Diag. Poprvé je potřeba internet a chvíli to trvá."
 echo "Ukončíš ji klávesami Ctrl+C."
 uv run e39diag app "$@"
