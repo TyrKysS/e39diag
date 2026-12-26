@@ -75,6 +75,8 @@ zařízení USB.
 | 5 | Čtení chyb celého vozu | na voze, 10 jednotek |
 | 6 | Mazání chyb ve zvolených jednotkách | na voze, 7 jednotek, shoda příkazů s EDIABAS |
 | 8 | Kontrola verzí jednotek, příčiny ztráty spojení, záznam komunikace | automatické testy, pravidlo pro motor shodné s EDIABAS |
+| 17 | Zdraví motoru | na voze při jízdě, macOS; tlak v railu při startu nezachycen |
+| 19 | Průběh ohřevu motoru, kontrola termostatu | na voze při jízdě se studeným startem, macOS |
 
 ## Plánované iterace
 
@@ -84,14 +86,12 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Zdraví motoru (iterace 17), hotovo v simulátoru | ověření při jízdě v iteraci 7 |
-| 2 | Průběh ohřevu motoru (iterace 19), hotovo v simulátoru | ověření při jízdě v iteraci 7 |
-| 3 | Zkušební jízda (iterace 7), ověří i iterace 17 a 19 | ano, včetně jízdy |
-| 4 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
-| 5 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 6 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
-| 7 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | není potřeba |
-| 8 | Zveřejnění (iterace 13) | není potřeba |
+| 1 | Zbytek zkušební jízdy (iterace 7): čtení chyb před jízdou a po ní | ano, včetně jízdy |
+| 2 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
+| 3 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 4 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
+| 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | není potřeba |
+| 6 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 Aplikace je určena pro Windows, macOS a Linux a každá iterace má fungovat ve všech třech systémech. Vývoj a měření mohou
@@ -99,12 +99,14 @@ probíhat v kterémkoli z nich, stačí složka `data/private/`. Windows s INPA 
 
 ### Iterace 7: Zkušební jízda a měření na voze
 
-Lze provést v kterémkoli podporovaném systému a ověří zároveň iterace 17 a 19. Srovnání živých dat s INPA vyžaduje Windows a přesunulo se do iterace 15.
+Lze provést v kterémkoli podporovaném systému. Srovnání živých dat s INPA vyžaduje Windows a přesunulo se do iterace 15.
 
 Hotovo:
 
 - Mazání chyb po jednotlivých jednotkách s kontrolním čtením, 20. 12. 2026, 7 jednotek, ve Windows.
 - Automatické ukládání průběhu komunikace do `logs/comm/` při čtení a mazání chyb.
+- Záznam za jízdy, 26. 12. 2026, macOS: 61 minut, 10 558 řádků (asi 2,9 za sekundu), nejdelší mezera 1,8 s. Výsledky jsou
+  u iterací 17 a 19.
 
 Postup, vůz se studeným motorem:
 
@@ -116,12 +118,10 @@ Postup, vůz se studeným motorem:
 6. Vypnout motor, zapnout zapalování, znovu načíst celý vůz a obě čtení porovnat.
 7. Na kartě *Zdraví motoru* zvolit záznam a výsledky porovnat s hodnotami na kartě *Záznamy*.
 
-Po jízdě vyhodnotit:
+Zbývá:
 
-- Úplnost záznamu. Použitý systém se zapíše do stavu testování v README, v macOS jde o první ověření živých dat s běžícím
-  motorem a záznamu.
-- Zbývající body iterací 17 a 19.
-- Příčinu poškozených dotazů: při čtení celého vozu bývá chybný první bajt dotazu nebo chybí odpověď. Opakování dotazu
+- Čtení chyb celého vozu před jízdou a po ní a jejich porovnání (kroky 1 a 6).
+- Zjistit příčinu poškozených dotazů: při čtení celého vozu bývá chybný první bajt dotazu nebo chybí odpověď. Opakování dotazu
   závadu překrývá, příčina není známa. Podkladem jsou soubory v `logs/comm/`.
 
 **Kritérium dokončení:** záznam za jízdy je úplný, čtení před jízdou a po ní se podaří a výsledky iterací 17 a 19 jsou
@@ -205,7 +205,7 @@ Bez termínu, ostatní iterace na ní nezávisí.
 Stav k 26. 12. 2026: na Macu s procesorem Apple Silicon ověřeno ve starší verzi aplikace spuštění souborem
 `E39 Diag.command`, spojení s vozem, čtení chyb všech jednotek a živá data při vypnutém motoru. 26. 12. 2026 ověřena
 aktuální verze včetně testu komponent bez klimatizace. Karta Podvozek po opravě ověřena
-při vypnutém motoru. Zbývají živá data s běžícím motorem, záznam dat, mazání chyb a Linux.
+při vypnutém motoru. Téhož dne ověřena živá data s běžícím motorem a záznam při jízdě. Zbývá mazání chyb a Linux.
 
 - Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
 - Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.
@@ -311,11 +311,25 @@ Hotovo, ověřeno v simulátoru 26. 12. 2026:
 - Posuzuje se medián. U válců rozhoduje válec s největší odchylkou, u plnicího tlaku nejhorší ustálený úsek, u startu nejvyšší
   tlak při otáčení startérem. Nízký tlak se za závadu označí, až když startování trvá alespoň 2 s.
 
-Zbývá ověřit na voze:
+Ověřeno na voze 26. 12. 2026 (macOS), záznam jízdy, korekce z živých dat po jízdě:
 
-- Zda přibližně 3 čtení za sekundu zachytí nárůst tlaku při startu. Pokud ne, karta to uvede a pomůže iterace 11.
-- Zda pedál při plném sešlápnutí hlásí alespoň 95 % a zda prahy podmínek odpovídají skutečné jízdě.
-- Shodu s ručně odečtenými hodnotami ze záznamu jízdy.
+| Hodnota | Výsledek | Stav |
+|---|---|---|
+| Korekce vstřiku po válcích | největší odchylka −0,51 mm³ | v pořádku |
+| Podávací tlak paliva | medián 2,97 bar | mimo meze |
+| Tlak v railu při startu | nezachycen | nezměřeno |
+| Tlak v railu při volnoběhu | 348 bar | v pořádku |
+| Tlak v railu při plném zatížení | 1341 bar | v pořádku |
+| Odchylka plnicího tlaku od požadavku | −108 mbar | mimo meze |
+
+- Výsledky odpovídají průběhům v záznamu. Pedál při plném sešlápnutí hlásí 100 %, prahy podmínek jízdě vyhovují.
+- Plný tlak v railu (1341 bar) jednotka požaduje přibližně od 3470 ot/min, vyšší otáčky než 4000 nejsou potřeba.
+- Start je na 3 čtení za sekundu příliš rychlý: zachyceno jediné čtení při otáčení startérem (225 bar při 288 ot/min).
+  Zlepšení závisí na iteraci 11.
+- Odchylku plnicího tlaku určil úsek po přeřazení, kdy tlak nejprve překročil požadavek asi o 300 mbar. V ostatních
+  delších úsecích s plným plynem byla −12 až +2 mbar.
+- Podávací tlak klesá z 3,35 bar při volnoběhu na 2,2 bar při plném plynu nad 3400 ot/min, tlak v railu přitom požadavek
+  sleduje. Příčina na voze není známa, údaj snímače se ověří manometrem.
 
 **Kritérium dokončení:** karta vyhodnotí volnoběh i záznam z jízdy a výsledek odpovídá ručně odečteným hodnotám.
 
@@ -350,7 +364,8 @@ Hotovo, ověřeno v simulátoru a na smyšlených záznamech 26. 12. 2026:
 - Podmínky jsou vlastní volba: alespoň 5 minut po ustálení a vůz v pohybu alespoň třetinu této doby. Pokud teplota na konci
   ještě stoupá, výsledek se neuvádí.
 
-Zbývá ověřit na voze: zda jednotka posílá venkovní teplotu (`camT_UMG`), a podle jízdy upřesnit mez 85 °C.
+Ověřeno na voze 26. 12. 2026 (macOS): z 2,4 °C se teplota ustálila za 20,7 minuty při venkovní teplotě 3 až 5 °C, poté se
+držela mezi 87 a 93 °C s mediánem 91 °C. Jednotka venkovní teplotu (`camT_UMG`) posílá. Mez 85 °C zůstává.
 
 **Kritérium dokončení:** záznam jízdy se studeným startem ukáže dobu ohřevu a ustálenou teplotu.
 

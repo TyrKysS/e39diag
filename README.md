@@ -104,7 +104,9 @@ z živých dat, hodnoty z jízdy ze záznamu:
 1. Zapnout zapalování, otevřít kartu *Zdraví motoru* a stisknout *Nahrávat* ještě před startem motoru.
 2. Nastartovat. Na zahřátém motoru při volnoběhu spustit test na kartě *Válce*, záznam přitom pokračuje.
 3. Při jízdě zařadit úsek s plným plynem. Aplikaci obsluhuje spolujezdec.
-4. Zastavit záznam a zvolit ho na kartě jako zdroj dat.
+4. Zastavit záznam a zvolit ho na kartě jako *Zdroj dat*. Při živých datech zůstávají hodnoty z jízdy nezměřené.
+
+Průběh hodnot při jízdě zobrazuje karta *Motor*. Přepnutí karty záznam nepřeruší.
 
 U záznamu se zobrazí také průběh ohřevu motoru. Pro dobu ohřevu a kontrolu termostatu musí záznam začít před startem studeného
 motoru a pokračovat za jízdy alespoň 5 minut po ustálení teploty. Ustálená teplota pod 85 °C se označí jako možná závada
@@ -177,13 +179,13 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
 | Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
-| Zdraví motoru a průběh ohřevu | ověřeno v simulátoru, na voze neověřeno |
+| Zdraví motoru a průběh ohřevu | ověřeno na voze při jízdě (macOS), tlak v railu při startu se nepodařilo zachytit |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Test komponent | ověřeno na voze kromě klimatizace, příkazy odpovídají EDIABAS |
 | Srovnání živých dat s INPA | neověřeno |
-| Záznam za jízdy | neověřeno |
-| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data při vypnutém motoru, test komponent bez klimatizace, karta Podvozek (Apple Silicon); záznam a mazání neověřeno |
+| Záznam za jízdy | ověřeno na voze, 61 minut bez výpadku delšího než 2 s (macOS) |
+| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data i při jízdě, záznam, test komponent bez klimatizace, karta Podvozek při vypnutém motoru (Apple Silicon); mazání chyb neověřeno |
 | Linux | neověřeno, plánováno později |
 
 Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
@@ -195,7 +197,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 - Živá data podvozku jsou podporována pouze pro verze jednotek z referenčního vozu (`DSC57`, `LWS5_1B`).
 - Mazání chyb je povoleno pouze pro ověřené verze jednotek, tedy verze z referenčního vozu.
 - Mazání chyb airbagu není podporováno.
-- Obnovovací frekvence živých dat je přibližně 3 Hz.
+- Obnovovací frekvence živých dat je přibližně 3 Hz. Nárůst tlaku v railu při rychlém startu proto nemusí být zachycen.
 - Při čtení celého vozu se některé dotazy na lince poškodí. Aplikace je opakuje, příčina zatím není známa.
 - České a anglické překlady názvů veličin a chyb nejsou součástí repozitáře. Bez nich se zobrazují původní německé texty.
 - Test komponent je povolen pouze pro verze jednotek z referenčního vozu (`KOMBI39C`, `IHKA39_5`, `ZKE3`).
@@ -205,7 +207,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 
 | Iterace | Obsah |
 |---|---|
-| 7 | zkušební jízda, spolehlivost komunikace |
+| 7 | čtení chyb před jízdou a po ní, spolehlivost komunikace |
 | 9 | ověření testu komponent na voze |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
@@ -213,9 +215,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
 | 15 | srovnání živých dat motoru a podvozku s INPA, kalibrace snímače natočení volantu |
-| 17 | zdraví motoru: ověření na voze při zkušební jízdě |
 | 18 | živá data klimatizace a topení |
-| 19 | průběh ohřevu motoru: ověření na voze při zkušební jízdě |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 
