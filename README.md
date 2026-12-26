@@ -211,7 +211,6 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | 9 | ověření testu komponent na voze |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 12 | porovnání záznamů |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
 | 15 | srovnání živých dat motoru a podvozku s INPA, kalibrace snímače natočení volantu |

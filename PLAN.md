@@ -75,6 +75,7 @@ zařízení USB.
 | 5 | Čtení chyb celého vozu | na voze, 10 jednotek |
 | 6 | Mazání chyb ve zvolených jednotkách | na voze, 7 jednotek, shoda příkazů s EDIABAS |
 | 8 | Kontrola verzí jednotek, příčiny ztráty spojení, záznam komunikace | automatické testy, pravidlo pro motor shodné s EDIABAS |
+| 12 | Porovnání dvou čtení chyb, diagnostický protokol | na výpisech z vozu |
 | 17 | Zdraví motoru | na voze při jízdě, macOS; tlak v railu při startu nezachycen |
 | 19 | Průběh ohřevu motoru, kontrola termostatu | na voze při jízdě se studeným startem, macOS |
 
@@ -90,7 +91,7 @@ zařízení USB.
 | 2 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
 | 3 | Rychlost živých dat (iterace 11) | ano, stojící |
 | 4 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
-| 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | není potřeba |
+| 5 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
 | 6 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
@@ -181,13 +182,9 @@ Hotovo:
 - Diagnostický protokol ve formátu HTML: souhrn, chyby podle jednotek, výsledek mazání, změny oproti dřívějšímu čtení
   a test komponent ze stejného dne. Ověřeno na výpisech z vozu a v simulátoru.
 
-Zbývá:
+Porovnání dvou záznamů bylo z plánu vyřazeno, záznamy lze projít ručně na kartě *Záznamy*. Živá data klimatizace řeší iterace 18.
 
-- Porovnání dvou záznamů.
-
-Živá data klimatizace řeší iterace 18.
-
-**Kritérium dokončení:** porovnání dvou záznamů funguje na záznamech z vozu.
+**Kritérium dokončení:** porovnání čtení a protokol fungují na výpisech z vozu.
 
 ### Iterace 13: Zveřejnění
 
