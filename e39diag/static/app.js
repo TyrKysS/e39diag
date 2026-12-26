@@ -24,9 +24,10 @@ const api = async (method, path, body) => {
 const WINDOW = 60; // seconds shown in the live charts
 const defs = await (await fetch("/api/definitions")).json();
 const byName = new Map([...defs.measurements, ...defs.chassis].map(m => [m.name, m]));
-const CHASSIS = defs.chassis.map(c => c.name);
-// What the car is asked for: the chosen engine values, or what the chassis or the health tab needs.
-const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "health" ? defs.health : selected;
+const HEATING = defs.chassis.map(c => c.name).filter(n => n.startsWith("heat."));
+const CHASSIS = defs.chassis.map(c => c.name).filter(n => !n.startsWith("heat."));
+// What the car is asked for: the chosen engine values, or what the chassis, the heating or the health tab needs.
+const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "heating" ? ["dzmNmit", "anmWTF", "fgmFGAKT", ...HEATING] : tab === "health" ? defs.health : selected;
 const sendPolled = () => api("POST", "channels", { names: polled() }).catch(() => { /* sent again on reconnect */ });
 let lang = store.get("lang", "cs");
 let T = TEXT[lang];
@@ -209,7 +210,7 @@ function buildChassis() {
     return el("div", {}, el("span", { textContent: byName.get(n).label[lang] }), value, " ", el("small", { textContent: byName.get(n).unit[lang] }));
   }));
   switchCells = new Map();
-  $("switches").replaceChildren(...defs.chassis.filter(c => c.switch).map(c => {
+  $("switches").replaceChildren(...defs.chassis.filter(c => c.switch && CHASSIS.includes(c.name)).map(c => {
     const item = el("li", { textContent: c.label[lang] });
     switchCells.set(c.name, item);
     return item;
@@ -230,10 +231,73 @@ function drawChassis() {
   $("angle-note").textContent = T.angleNote(format(latest.get("lws.angle"), "°"));
   for (const [n, value] of [...wheelCells, ...chassisCells]) value.textContent = show(n);
   for (const [n, item] of switchCells) item.classList.toggle("on", latest.get(n) === 1);
-  const c = status?.chassis ?? {}, problems = Object.entries(c.errors ?? {}).map(([addr, e]) => T.chassisFail(T.chassisUnits[addr] ?? addr, T.errors[e] ?? e));
-  $("chassis-note").textContent = problems.join(" ");
-  $("chassis-note").classList.toggle("bad", problems.length > 0);
+  unitNote($("chassis-note"), ["56", "57"]);
   chassisCharts.draw();
+}
+
+function unitNote(note, units) {
+  const problems = Object.entries(status?.chassis?.errors ?? {}).filter(([addr]) => units.includes(addr))
+    .map(([addr, e]) => T.chassisFail(T.chassisUnits[addr] ?? addr, T.errors[e] ?? e));
+  note.textContent = problems.join(" ");
+  note.classList.toggle("bad", problems.length > 0);
+}
+
+// ---- Heating
+
+const heatCharts = new ChartGroup($("heat-charts"));
+const HEAT_FLAPS = HEATING.filter(n => n.startsWith("heat.flap_"));
+const HEAT_SWITCHES = HEATING.filter(n => byName.get(n).switch);
+const HEAT_LIST = ["dzmNmit", "fgmFGAKT", "anmWTF", ...HEATING.filter(n => !HEAT_FLAPS.includes(n) && !HEAT_SWITCHES.includes(n))];
+let heatCells = new Map(), heatPills = new Map(), heatBars = new Map();
+
+function buildHeating() {
+  heatCharts.clear();
+  const line = (title, names, labels, range) => heatCharts.add({
+    title, unit: "°C", range, locale: locale(), format: v => format(v, "°C"),
+    series: names.map((n, i) => ({ label: labels[i] ?? "", target: i > 0, points: () => samples.get(n) ?? [] })),
+    window: () => [lastTime - WINDOW, lastTime],
+    timeLabel: (t, end) => `${Math.round(t - end)} s`,
+  });
+  line(T.heatCoreL, ["heat.core_l", "heat.core_set_l"], [T.actual, T.target], [0, 100]);
+  line(T.heatCoreR, ["heat.core_r", "heat.core_set_r"], [T.actual, T.target], [0, 100]);
+  line(byName.get("anmWTF").label[lang], ["anmWTF"], [], [0, 100]);
+  line(T.heatRoom, ["heat.inside", "heat.set_l"], [T.actual, T.heatSet], [0, 30]);
+  heatCells = new Map();
+  $("heat-readings").replaceChildren(...HEAT_LIST.map(n => {
+    const value = el("span"), m = byName.get(n);
+    heatCells.set(n, value);
+    return el("div", {}, el("dt", { textContent: m.label[lang] }), el("dd", {}, value, " ", el("small", { textContent: m.unit[lang] })));
+  }));
+  heatPills = new Map();
+  $("heat-switches").replaceChildren(...HEAT_SWITCHES.map(n => {
+    const item = el("li", { textContent: byName.get(n).label[lang] });
+    heatPills.set(n, item);
+    return item;
+  }));
+  heatBars = new Map();
+  $("heat-flaps").replaceChildren(...HEAT_FLAPS.map(n => {
+    const value = el("b"), bar = el("i");
+    heatBars.set(n, { value, bar });
+    return el("li", {}, el("span", { textContent: byName.get(n).label[lang] }), el("div", { className: "meter" }, bar), value);
+  }));
+}
+
+function drawHeating() {
+  for (const [n, value] of heatCells) value.textContent = show(n);
+  for (const [n, item] of heatPills) item.classList.toggle("on", latest.get(n) === 1);
+  for (const [n, { value, bar }] of heatBars) {
+    value.textContent = `${show(n)} %`;
+    bar.style.transform = `scaleX(${(latest.get(n) ?? 0) / 100})`;
+  }
+  unitNote($("heat-note"), ["5B"]);
+  heatCharts.draw();
+}
+
+// what the last reading of the whole car found in the unit; live values do not include faults
+function drawHeatFaults() {
+  const unit = report?.engineOnly ? null : report?.modules.find(m => m.addr === "5B" && m.state === "ok");
+  $("heat-fault-note").textContent = unit ? T.heatFaultsFrom(new Date(report.time).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }), unit.faults.length) : T.heatNoScan;
+  $("heat-faults").replaceChildren(...(unit?.faults ?? []).map(faultItem));
 }
 
 // ---- Faults
@@ -570,7 +634,7 @@ function drawRecording() {
 
 // ---- Frame: tabs, language, connection
 
-const DRAW = { health: refreshHealth, chassis: drawChassis, components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
+const DRAW = { health: refreshHealth, chassis: drawChassis, heating: drawHeating, components: drawTests, engine: drawEngine, cylinders: drawCylinders, values: drawValues, faults: () => { if (busy === "scan" || busy === "clear") drawFaults(); else drawClear(); } };
 let tab = location.hash.slice(1);
 if (!TEXT.cs.tabs[tab]) tab = "engine";
 
@@ -588,6 +652,7 @@ function openTab(name) {
   if (name === "recordings") loadRecordings();
   if (name === "faults") loadScans();
   if (name === "health") loadHealthSources();
+  if (name === "heating") drawHeatFaults();
 }
 
 function drawStatus(down = false) {
@@ -620,6 +685,7 @@ function setLanguage() {
   $("rec-folder").textContent = T.recFolder(defs.recordings);
   buildEngine();
   buildChassis();
+  buildHeating();
   buildValues();
   buildTests();
   drawFaults();

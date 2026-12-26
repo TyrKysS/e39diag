@@ -91,7 +91,7 @@ zařízení USB.
 | Pořadí | Práce | Vůz |
 |---|---|---|
 | 1 | Dokončení na voze: displej klimatizace a přední světla (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
-| 2 | Topení živě (iterace 18) | ano, stojící |
+| 2 | Topení živě (iterace 18), hotovo v simulátoru | ověření na stojícím voze |
 | 3 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
 | 4 | Zveřejnění: licence, anglická dokumentace, článek (iterace 13) | není potřeba |
 | 5 | Upozornění za jízdy a odhad zahřátí oleje (iterace 20) | ano, včetně jízdy |
@@ -371,10 +371,26 @@ vozu není funkční, kompresor a chlazení se proto neověřují.
   - `0B 02` požadované teploty a výpočet regulace,
   - `0B 04` ventily topení, přídavné čerpadlo, kompresor, přídavný ventilátor, vyhřívání skla a trysek,
   - `0B 06` poloha klapek.
-- Povoleny budou pouze tyto čtyři dotazy. Použijí se pravidla ověřená na kartě *Podvozek*: identifikace, pauzy a hlášení závad.
-- Chyba přídavného topení zobrazená vedle teplot. Na fórech se u stejného kódu uvádí přerušené vedení.
+- Na lince jsou povoleny pouze tyto čtyři dotazy. Použijí se pravidla ověřená na kartě *Podvozek*: pauzy a hlášení závad.
+  Úlohy BMW identifikaci neposílají, aplikace ji pošle po spojení a po přestávce delší než 5 s.
 - Iterace jen čte, žádnou součást neovládá.
-- Doplnění simulátoru.
+
+Hotovo, ověřeno v simulátoru 26. 12. 2026:
+
+- Karta *Topení*: teploty výměníků s požadavkem, interiér, chladicí kapalina, napětí, výstup regulace, ventily, přídavné čerpadlo,
+  vyhřívání, poloha klapek a grafy. Kompresor, výparník a tlakový snímač se nezobrazují.
+- Chyby jednotky z posledního čtení celého vozu na téže kartě. Při čtení 22. 12. 2026 jednotka u přídavného topení uvedla
+  zkrat na kostru a u snímače AUC přerušený vodič.
+- Délka odpovědi se kontroluje podle bajtů, které úlohy čtou, krátká odpověď se odmítne.
+
+Zbývá ověřit na voze:
+
+- Zda jednotka na dotazy odpovídá i bez opakované identifikace a zda čtení nenarušuje spojení s motorem.
+- Shodu teplot, nastavení a polohy klapek se skutečností, na studeném i zahřátém motoru.
+- Zda vodní ventil pod napětím topení otevírá, nebo zavírá.
+- Závada referenčního vozu: nad přibližně 2200 ot/min přestane do kabiny proudit teplý vzduch, po poklesu otáček se teplo vrátí.
+  Záznam z karty *Topení* obsahuje i otáčky a rychlost vozu. Sleduje se, zda při závadě klesá teplota výměníků a zda se mění
+  požadavek, ventily, čerpadlo nebo klapky.
 
 **Kritérium dokončení:** hodnoty na voze odpovídají skutečnosti (teploty, chod ventilátoru, pohyb klapek).
 

@@ -1,4 +1,4 @@
-"""Live values of the DSC and the steering angle sensor, read by BMW's own status jobs.
+"""Live values of the DSC, the steering angle sensor and the heating, read by BMW's own status jobs.
 
 Only the read requests listed in modules.LIVE_READS reach the car. The version of a
 unit is found once per connection, and only the versions of the reference car are read.
@@ -16,14 +16,16 @@ from .modules import SGBD_DIR, CarLink, find_file
 from .sgbd import SgbdError
 from .transport import Transport
 
-DSC, LWS = 0x56, 0x57
+DSC, LWS, IHKA = 0x56, 0x57, 0x5B
 # The versions whose replies the jobs below were checked for.
-VARIANTS = {DSC: "DSC57", LWS: "LWS5_1B"}
+VARIANTS = {DSC: "DSC57", LWS: "LWS5_1B", IHKA: "IHKA39_5"}
 # A status read needs an ident before it. On the car the steering angle sensor refused the read
 # (B0) from about 6 s after its ident on, and the DSC was silent after a few minutes without
 # requests. BMW's jobs send the ident every time. The DSC, asked several times a second, stays
 # ready without it. Seconds since the last reply for which the ident is not sent again:
-IDENT_VALID = {DSC: 1.5, LWS: 0.0}
+IDENT_VALID = {DSC: 1.5, LWS: 0.0, IHKA: 0.0}
+# BMW's jobs for the climate control send no ident. It is sent here after a break of so many seconds.
+IHKA_BREAK = 5.0
 # The sensor misses a request that comes less than 5 ms after a reply of the engine; 30 ms was enough.
 LINE_PAUSE = 0.03
 SHOW_AFTER = 2  # failed reads of one job in a row before it is reported
@@ -43,6 +45,10 @@ JOBS = {j.key: j for j in [
     Job("dsc_speed", DSC, "STATUS_IO_LESEN_GESCHW", b"\x0b\x00", 10),
     Job("dsc_digital", DSC, "STATUS_IO_LESEN_DIGITAL", b"\x0b\x02", 8),
     Job("lws_online", LWS, "STATUS_SG_ONLINE", b"\x1b\x01", 8),
+    Job("heat_analog", IHKA, "STATUS_ANALOGEINGAENGE", b"\x0b\x01", 18),
+    Job("heat_control", IHKA, "STATUS_REGLERGROESSEN", b"\x0b\x02", 28),
+    Job("heat_io", IHKA, "STATUS_IO", b"\x0b\x04", 3),
+    Job("heat_flaps", IHKA, "STATUS_MOTOR_KLAPPENPOSITION", b"\x0b\x06", 6),
 ]}
 
 
@@ -61,8 +67,8 @@ def _value(name, job, result, en, cs, unit_en="", unit_cs=None):
     return Channel(name, job, result, {"en": en, "cs": cs}, {"en": unit_en, "cs": unit_cs or unit_en})
 
 
-def _switch(name, result, en, cs, inverted=False):
-    return Channel(name, "dsc_digital", result, {"en": en, "cs": cs}, {"en": "", "cs": ""}, True, inverted)
+def _switch(name, result, en, cs, inverted=False, job="dsc_digital"):
+    return Channel(name, job, result, {"en": en, "cs": cs}, {"en": "", "cs": ""}, True, inverted)
 
 
 CHANNELS = {c.name: c for c in [
@@ -93,6 +99,42 @@ CHANNELS = {c.name: c for c in [
     _value("lws.rate", "lws_online", "STAT_INLRWPKT_G_WERT", "Steering speed", "Rychlost otáčení volantu", "°/s"),
     _value("lws.speed", "lws_online", "STAT_WVREF_G_WERT", "Reference speed (sensor)", "Referenční rychlost (snímač)",
            "km/h"),
+    _value("heat.inside", "heat_analog", "STAT_TINNEN_WERT", "Inside temperature", "Teplota v interiéru", "°C"),
+    _value("heat.outside", "heat_analog", "STAT_TAUSSEN_WERT", "Outside temperature (climate control)",
+           "Venkovní teplota (klimatizace)", "°C"),
+    _value("heat.coolant", "heat_analog", "STAT_TKUEHLERWASSER_WERT", "Coolant temperature (climate control)",
+           "Teplota chladicí kapaliny (klimatizace)", "°C"),
+    _value("heat.core_l", "heat_analog", "STAT_WT_LI_WERT", "Heater core, left", "Výměník topení vlevo", "°C"),
+    _value("heat.core_r", "heat_analog", "STAT_WT_RE_WERT", "Heater core, right", "Výměník topení vpravo", "°C"),
+    _value("heat.blower", "heat_analog", "STAT_GEBLAESE_PWM_WERT", "Blower control voltage", "Řídicí napětí ventilátoru",
+           "V"),
+    _value("heat.supply", "heat_analog", "STAT_KLEMME30_WERT", "Supply voltage (climate control)",
+           "Napájecí napětí (klimatizace)", "V"),
+    _value("heat.auc", "heat_analog", "STAT_AUC_WERT", "Air quality sensor voltage", "Napětí snímače kvality vzduchu",
+           "V"),
+    _value("heat.set_l", "heat_control", "STAT_SOLL_LI_WERT", "Set temperature, left", "Nastavená teplota vlevo", "°C"),
+    _value("heat.set_r", "heat_control", "STAT_SOLL_RE_WERT", "Set temperature, right", "Nastavená teplota vpravo", "°C"),
+    _value("heat.core_set_l", "heat_control", "STAT_WTSOLL_LI_WERT", "Heater core setpoint, left",
+           "Požadovaná teplota výměníku vlevo", "°C"),
+    _value("heat.core_set_r", "heat_control", "STAT_WTSOLL_RE_WERT", "Heater core setpoint, right",
+           "Požadovaná teplota výměníku vpravo", "°C"),
+    _value("heat.demand_l", "heat_control", "STAT_Y_LI_WERT", "Control output, left", "Výstup regulace vlevo", "%"),
+    _value("heat.demand_r", "heat_control", "STAT_Y_RE_WERT", "Control output, right", "Výstup regulace vpravo", "%"),
+    # whether power opens or closes the valves is not known from the file, so only the output is named
+    _switch("heat.valve_l", "STAT_WASSERVENTIL_LI_EIN", "Water valve left powered", "Vodní ventil vlevo pod napětím",
+            job="heat_io"),
+    _switch("heat.valve_r", "STAT_WASSERVENTIL_RE_EIN", "Water valve right powered", "Vodní ventil vpravo pod napětím",
+            job="heat_io"),
+    _switch("heat.pump", "STAT_ZUSATZWASSERPUMPE_EIN", "Auxiliary water pump", "Přídavné vodní čerpadlo", job="heat_io"),
+    _switch("heat.rear", "STAT_RELAIS_HECKSCHEIBE_EIN", "Rear window heating", "Vyhřívání zadního skla", job="heat_io"),
+    _switch("heat.jets", "STAT_SPRITZDUESENHEIZUNG_EIN", "Washer jet heating", "Vyhřívání trysek ostřikovačů",
+            job="heat_io"),
+    _value("heat.flap_vent", "heat_flaps", "STAT_BELUEFTUNG_WERT", "Face vents", "Střední výdechy", "%"),
+    _value("heat.flap_ram", "heat_flaps", "STAT_STAUDRUCK_WERT", "Ram air", "Náporový vzduch", "%"),
+    _value("heat.flap_foot", "heat_flaps", "STAT_FUSSRAUM_WERT", "Footwell", "Prostor nohou", "%"),
+    _value("heat.flap_defrost", "heat_flaps", "STAT_ENTFROSTUNG_WERT", "Windscreen", "Čelní sklo", "%"),
+    _value("heat.flap_rear", "heat_flaps", "STAT_FONDRAUM_WERT", "Rear passengers", "Zadní prostor", "%"),
+    _value("heat.flap_fresh", "heat_flaps", "STAT_FRISCHLUFT_WERT", "Fresh air", "Čerstvý vzduch", "%"),
 ]}
 
 
@@ -131,7 +173,7 @@ class UnitLink(CarLink):
 
 
 class ChassisReader:
-    """Reads the chassis units over the line the engine uses too."""
+    """Reads the chassis units and the climate control over the line the engine uses too."""
 
     def __init__(self, t: Transport, folder: Path = SGBD_DIR):
         self.t, self.folder = t, folder
@@ -190,6 +232,8 @@ class ChassisReader:
             return {}
         unit.link.line_used()
         try:
+            if job.addr == IHKA and time.monotonic() - unit.link.heard > IHKA_BREAK:
+                unit.link.transmit(bytes([IHKA, 4, 0]))
             sets = unit.run(job.name)
         except Best2Error as e:
             raise NoAnswer(str(e)) from e

@@ -79,8 +79,9 @@ DS2_READS = {0x00, 0x04, 0x53}
 DS2_EXACT = {b"\x90\xff\xff"}  # airbag manufacturer data
 KWP_READS = {0x18, 0x17, 0x1A, 0xA2, 0x3E}
 DS2_LOGIN = 0x95
-# Live values, by unit: the status reads of the DSC and of the steering angle sensor.
-LIVE_READS = {0x56: {b"\x0b\x00", b"\x0b\x01", b"\x0b\x02"}, 0x57: {b"\x1b\x01"}}
+# Live values, by unit: the status reads of the DSC, of the steering angle sensor and of the climate control.
+LIVE_READS = {0x56: {b"\x0b\x00", b"\x0b\x01", b"\x0b\x02"}, 0x57: {b"\x1b\x01"},
+              0x5B: {b"\x0b\x01", b"\x0b\x02", b"\x0b\x04", b"\x0b\x06"}}
 # On the car the first byte of a request sometimes arrives damaged. Another try helps then,
 # while a unit that stays silent is mostly not fitted and would only slow the scan down.
 TRIES_SILENT, TRIES_GARBLED = 2, 4

@@ -29,7 +29,7 @@ FAKE_IDENT = bytes([0x5A, 0x80]) + b"SIM0000" + b"53" + b"01" + b"16" + b"SIMULA
 FAULTS = bytes.fromhex("350580 040420")
 
 # Other control units: address -> {request data: reply data after the status byte}.
-# The idents of 80, D0, 44, 56 and 00 were sent by the car; every fault here is invented.
+# The idents of 80, D0, 44, 56, 5B and 00 were sent by the car; every fault here is invented.
 MODULES = {
     0x56: {"00": "06 75 89 71 55 10 16 3c 06 01 08 03 18",
            "53": "00 00 00 00 00 02 46 46 00 00 00 00", "04 01": "01 21 01 02 00 00 00"},
@@ -38,7 +38,7 @@ MODULES = {
     0xD0: {"00": "06 90 84 66 02 18 13 00 24 01 09 42", "04 00": "01", "04 01": "01 79 41",
            "04 02": "00", "04 03": "00", "04 04": "00"},
     0x44: {"00": "86 90 56 66 03 81 81 07 34 02 02 08", "04 00": "00", "04 01": "00"},
-    0x5B: {"00": "1b 17 00 dc 00 00 50 2b 00 2c 1d aa 3f", "04 01": "00"},
+    0x5B: {"00": "86 91 66 41 60 03 50 10 36 02 21 63", "04 01": "00"},
     0x00: {"00": "86 92 21 52 21 05 22 e9 36 02 03 24", "00 00": "86 92 21 52 21 05 22 e9 36 02 03 24", "04 00": "00",
            "08 00": "00 00 03" + " 00" * 29},  # coded as an E39 Touring
     0x60: {"00": "00 24 01 7f 2c 23 00 25 3f 03 2b 60 00"},  # answers, but not to fault requests
@@ -80,6 +80,40 @@ def chassis_reply(addr: int, data: bytes) -> str | None:
     return (b"\x02\x00" + bytes([0x10 if c["brake"] else 0x18, 0x01 if c["brake"] else 0, 0, 0, 0, 0])).hex(" ")
 
 
+def heating(t: float) -> dict[str, float]:
+    """An invented cold start: the coolant warms up within two minutes and the heater cores follow it."""
+    coolant = 10 + 78 * min(1.0, t / 120)
+    core_set = 60 + 5 * math.sin(t / 20)
+    return {"coolant": coolant, "core_l": min(coolant - 4, core_set), "core_r": min(coolant - 5, core_set - 2),
+            "core_set_l": core_set, "core_set_r": core_set - 2, "inside": 5 + 17 * min(1.0, t / 180), "outside": 3.0,
+            "blower": 3.0, "supply": 13.8, "auc": 2.4, "set_l": 22.0, "set_r": 22.0, "demand_l": 60.0, "demand_r": 58.0,
+            "valve": math.sin(t / 4) > 0, "pump": True,
+            "flaps": [10, 100, 80, 40, 20, 100]}
+
+
+def heating_reply(data: bytes) -> str | None:
+    """Laid out the way BMW's status jobs of IHKA39_5 read it."""
+    h = heating(time.monotonic() - T0)
+    byte = lambda v: min(255, max(0, round(v)))  # noqa: E731
+    core, room, out = (lambda c: byte((c - 5) * 2)), (lambda c: byte((c - 10) * 6)), (lambda c: byte((c + 45) * 3))
+    demand = lambda p: byte((p + 27) * 255 / 127)  # noqa: E731
+    if data == b"\x0b\x01":
+        reply = {0: byte(h["blower"] * 51), 1: room(h["inside"]), 3: byte(h["auc"] * 51), 4: core(h["core_r"]),
+                 9: byte(h["supply"] * 10), 12: core(h["core_l"]), 16: out(h["outside"]), 17: byte(h["coolant"])}
+        size = 18
+    elif data == b"\x0b\x02":
+        reply = {0: room(h["set_l"]), 1: room(h["set_r"]), 7: demand(h["demand_l"]), 8: demand(h["demand_r"]),
+                 16: core(h["core_set_l"]), 17: core(h["core_set_r"])}
+        size = 28
+    elif data == b"\x0b\x04":
+        reply, size = {1: 0x08, 2: 0x10 * h["pump"] | 0x60 * h["valve"]}, 3
+    elif data == b"\x0b\x06":
+        reply, size = {i: byte(p * 2.55) for i, p in enumerate(h["flaps"])}, 6
+    else:
+        return None
+    return bytes(reply.get(i, 0) for i in range(size)).hex(" ")
+
+
 def module_reply(raw: bytes, cleared: set[int]) -> bytes:
     try:
         addr, data = ds2.parse_frame(raw)
@@ -87,7 +121,7 @@ def module_reply(raw: bytes, cleared: set[int]) -> bytes:
         return b""
     if addr not in MODULES:
         return b""
-    reply = chassis_reply(addr, data) or MODULES[addr].get(data.hex(" "))
+    reply = chassis_reply(addr, data) or (addr == 0x5B and heating_reply(data)) or MODULES[addr].get(data.hex(" "))
     if addr in (0x80, 0x5B, 0x00, 0xD0) and data[:1] in (b"\x07", b"\x0c", b"\x30", b"\x9e", b"\x9f"):
         reply = ""  # component test
     if data[:1] == b"\x05":

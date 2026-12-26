@@ -19,6 +19,8 @@ BMW_FILES = pytest.mark.skipif(not modules.SGBD_DIR.is_dir(), reason="BMW files 
 @pytest.mark.parametrize("request_hex, allowed", [
     ("56 05 0b 00", True), ("56 05 0b 01", True), ("56 05 0b 02", True), ("57 05 1b 01", True),
     ("56 05 0b 03", False),  # not used, so not allowed
+    ("5b 05 0b 01", True), ("5b 05 0b 02", True), ("5b 05 0b 04", True), ("5b 05 0b 06", True),
+    ("5b 05 0b 03", False), ("5b 0a 07 04 00 01 86 01 c2", False),  # operates the display
     ("57 05 0b 01", False),  # a live read of another unit
     ("56 04 90", False),  # DSC login
     ("57 04 42", False),  # writes the steering angle calibration
@@ -92,10 +94,10 @@ def test_no_request_is_lost_between_the_engine_and_the_chassis_units(tmp_path):
     session.select(["dzmNmit", *chassis.CHANNELS])
     session.start()
     try:
-        until(lambda: session._seq > 25, 20)
+        until(lambda: session._seq > 25 and len(session.status()["chassis"]["variants"]) == 3, 20)
         status = session.status()
         assert car.ignored == [] and status["missed"] == 0
-        assert status["chassis"] == {"variants": {"56": "DSC57", "57": "LWS5_1B"}, "errors": {}}
+        assert status["chassis"] == {"variants": {"56": "DSC57", "57": "LWS5_1B", "5B": "IHKA39_5"}, "errors": {}}
         assert session._latest["lws.angle"] is not None
         assert "refused" not in session.log.recent() and "refused" not in car.log.recent()
     finally:
@@ -149,7 +151,7 @@ def test_values_are_read_by_the_bmw_jobs(monkeypatch, angle):
     reader = ChassisReader(SimTransport(SimDde(), modules=True))
     values = {k: v for job in chassis.JOBS for k, v in reader.read(job).items()}
     assert values.keys() == chassis.CHANNELS.keys()
-    assert reader.variants == {0x56: "DSC57", 0x57: "LWS5_1B"}
+    assert reader.variants == {0x56: "DSC57", 0x57: "LWS5_1B", 0x5B: "IHKA39_5"}
     assert values["dsc.angle"] == pytest.approx(angle, abs=0.05)
     assert values["lws.angle"] == pytest.approx(angle, abs=0.05)
     assert values["lws.rate"] == pytest.approx(-20, abs=0.05) and values["lws.speed"] == 30
@@ -157,6 +159,30 @@ def test_values_are_read_by_the_bmw_jobs(monkeypatch, angle):
     assert values["dsc.pressure"] == pytest.approx(8, abs=0.2)
     assert values["dsc.brake_light"] == values["dsc.brake"] == 1 and values["dsc.handbrake"] == 0
     assert 25 < values["dsc.wheel_fl"] < 35 and 13 < values["dsc.ignition"] < 15
+
+
+@BMW_FILES
+def test_heating_values_are_read_by_the_bmw_jobs(monkeypatch):
+    car = sim.heating(60) | {"core_l": 55.0, "core_set_r": 61.0, "coolant": 88.0, "inside": 21.0, "outside": -7.0,
+                             "valve": True, "pump": False, "flaps": [0, 20, 40, 60, 80, 100]}
+    monkeypatch.setattr(sim, "heating", lambda t: car)
+    t = Counting()
+    reader = ChassisReader(t)
+    keys = [k for k in chassis.JOBS if k.startswith("heat_")]
+    values = {k: v for job in keys for k, v in reader.read(job).items()}
+    assert values.keys() == {n for n in chassis.CHANNELS if n.startswith("heat.")} and None not in values.values()
+    expected = {"heat.core_l": 55, "heat.core_set_r": 61, "heat.coolant": 88, "heat.inside": 21, "heat.outside": -7,
+                "heat.set_l": 22, "heat.blower": 3, "heat.supply": 13.8, "heat.demand_l": 60}
+    assert {n: values[n] for n in expected} == pytest.approx(expected, abs=1)
+    assert (values["heat.valve_l"], values["heat.valve_r"], values["heat.pump"], values["heat.rear"]) == (1, 1, 0, 0)
+    assert [values[n] for n in chassis.CHANNELS if "flap" in n] == pytest.approx([0, 20, 40, 60, 80, 100], abs=1)
+    # identified at the start and again only after a break
+    before = len(t.sent)
+    reader.read("heat_io")
+    assert t.sent[before:] == ["5b 05 0b 04"]
+    reader.units[0x5B].link.heard -= 10
+    reader.read("heat_io")
+    assert t.sent[before + 1:] == ["5b 04 00", "5b 05 0b 04"]
 
 
 @BMW_FILES

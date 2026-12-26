@@ -62,6 +62,26 @@
       <dl id="chassis-readings"></dl>
     </div>
   </section>
+  <section id="heating" hidden>
+    <div>
+      <h2 data-t="heatTitle"></h2>
+      <p class="hint" data-t="heatHint"></p>
+      <p class="hint" id="heat-note" role="status"></p>
+      <h3 data-t="heatTemps"></h3>
+      <dl id="heat-readings"></dl>
+      <h3 data-t="heatOutputs"></h3>
+      <ul id="heat-switches"></ul>
+      <h3 data-t="heatFlaps"></h3>
+      <ul id="heat-flaps"></ul>
+      <h3 data-t="heatFaults"></h3>
+      <p class="hint" id="heat-fault-note"></p>
+      <ul id="heat-faults"></ul>
+    </div>
+    <div>
+      <h3 data-t="chartsTitle"></h3>
+      <div id="heat-charts"></div>
+    </div>
+  </section>
   <section id="faults" hidden>
     <div class="row"><h2 id="fault-title"></h2><button id="scan" class="main" type="button" data-t="scanCar"></button><button id="fault-load" type="button" data-t="readFaults"></button><button id="report" type="button" data-t="report" hidden></button></div>
     <p class="hint" id="fault-note" role="status"></p>

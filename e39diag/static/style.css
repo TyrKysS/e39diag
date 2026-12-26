@@ -111,7 +111,24 @@ svg .cursor { stroke: var(--soft); }
 #chassis-readings dd { font-size: 20px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #chassis-readings dd small { font-size: 14px; font-weight: 400; color: var(--soft); }
 #chassis-note.bad { color: var(--bad); font-weight: 600; }
-#chassis-charts { display: grid; gap: 12px; align-content: start; }
+#chassis-charts, #heat-charts { display: grid; gap: 12px; align-content: start; }
+
+#heating { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 28px; }
+#heating h3 { margin: 22px 0 6px; font-size: 15px; color: var(--soft); font-weight: 600; }
+#heating > div:last-child > h3 { margin-top: 0; }
+#heat-readings div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-top: 1px solid var(--grid); }
+#heat-readings dt { color: var(--soft); }
+#heat-readings dd { font-size: 18px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#heat-readings dd small { font-size: 14px; font-weight: 400; color: var(--soft); }
+#heat-switches { display: flex; flex-wrap: wrap; gap: 6px; }
+#heat-switches li { padding: 4px 12px; border: 1px solid var(--axis); border-radius: 99px; color: var(--soft); font-size: 14px; }
+#heat-switches li.on { background: var(--actual); border-color: var(--actual); color: #fff; }
+#heat-flaps li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 76px; align-items: center; gap: 12px; padding: 4px 0; }
+#heat-flaps .meter { margin: 0; }
+#heat-flaps b { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#heat-faults { display: grid; gap: 8px; margin-top: 8px; }
+#heat-faults li { display: flex; gap: 14px; padding: 10px 14px; border-radius: 10px; background: var(--surface); }
+#heat-note.bad { color: var(--bad); font-weight: 600; }
 
 #scan-meter { margin: 14px 0 0; max-width: 640px; }
 #scan-meter i { transition: transform .3s; }
@@ -177,7 +194,7 @@ button.main { background: var(--ink); border-color: var(--ink); color: var(--pag
 #rec-columns button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--page); }
 
 @media (max-width: 860px) {
-  #engine, #chassis, .split { grid-template-columns: minmax(0, 1fr); }
+  #engine, #chassis, #heating, .split { grid-template-columns: minmax(0, 1fr); }
   #cyl .bar { height: 190px; }
   #health-list li { grid-template-columns: minmax(0, 1fr) auto; }
   #health-list li > div:first-child { grid-column: 1 / -1; }

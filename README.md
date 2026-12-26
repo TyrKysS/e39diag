@@ -23,6 +23,8 @@ rok výroby 2002, 142 kW, manuální převodovka.
   průběh ohřevu motoru a kontrola termostatu.
 - **Živá data podvozku:** úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd
   a stav spínačů.
+- **Topení:** teploty výměníků a interiéru, vodní ventily, přídavné čerpadlo, poloha klapek a chyby jednotky klimatizace.
+  Na voze zatím neotestováno.
 - **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
   Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
 - **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
@@ -69,7 +71,7 @@ uv run e39diag extract --sgbd /cesta/k/Ecu/D40M57A1.prg     # vlastní umístěn
 
 Definice se uloží do `data/private/`. Složku lze přenést na další počítače, na kterých EDIABAS není nainstalován.
 Karta *Podvozek* potřebuje ze složky `data/private/sgbd/` soubory `D_0056.grp`, `D_0057.grp`, `dsc57.prg` a `lws5_1b.prg`,
-které import zkopíruje spolu s ostatními.
+karta *Topení* soubory `D_005B.grp` a `IHKA39_5.prg`, které import zkopíruje spolu s ostatními.
 
 **4. Nastavení systému**
 
@@ -117,6 +119,12 @@ termostatu. Spuštěná aplikace brání uspání počítače při nečinnosti, 
 
 Karta *Podvozek* zobrazuje živá data jednotky DSC a snímače natočení volantu. Podporovány jsou verze `DSC57`
 a `LWS5_1B`. Při otevřené kartě se z motoru čtou jen otáčky. Záznam spuštěný na této kartě obsahuje hodnoty podvozku.
+
+### Topení
+
+Karta *Topení* zobrazuje živá data jednotky klimatizace ve verzi `IHKA39_5` a jen čte. Skutečná teplota výměníku má při topení
+a zahřátém motoru sledovat požadovanou. Chyby jednotky pocházejí z posledního čtení celého vozu. Karta byla zatím vyzkoušena jen v simulátoru,
+na voze otestována není.
 
 ### Mazání chyb
 
@@ -181,6 +189,7 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
 | Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
+| Topení | ověřeno v simulátoru, na voze neověřeno |
 | Zdraví motoru a průběh ohřevu | ověřeno na voze při jízdě (macOS), tlak v railu při startu se nepodařilo zachytit |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
@@ -196,7 +205,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 
 - Živá data jsou podporována pouze pro řídicí jednotku DDE 4.0 motoru M57 (varianta `DDE40KW0`). Jinou jednotku aplikace rozpozná
   a živá data ani mazání nepovolí.
-- Živá data podvozku jsou podporována pouze pro verze jednotek z referenčního vozu (`DSC57`, `LWS5_1B`).
+- Živá data podvozku jsou podporována pouze pro verze jednotek z referenčního vozu (`DSC57`, `LWS5_1B`), topení pro `IHKA39_5`.
 - Mazání chyb je povoleno pouze pro ověřené verze jednotek, tedy verze z referenčního vozu.
 - Mazání chyb airbagu není podporováno.
 - Obnovovací frekvence živých dat je přibližně 3 Hz. Nárůst tlaku v railu při rychlém startu proto nemusí být zachycen.
@@ -237,7 +246,7 @@ uv run pytest
 | `dde.py`, `modules.py` | řídicí jednotka motoru, ostatní řídicí jednotky |
 | `session.py`, `web.py`, `static/` | správa spojení, API a webové rozhraní |
 | `components.py` | test komponent |
-| `chassis.py` | živá data DSC a snímače natočení volantu |
+| `chassis.py` | živá data DSC, snímače natočení volantu a topení |
 | `health.py` | zdraví motoru, vyhodnocení živých dat a záznamů |
 | `compare.py` | porovnání dvou čtení vozu |
 | `awake.py` | ochrana proti uspání počítače při běhu aplikace |
