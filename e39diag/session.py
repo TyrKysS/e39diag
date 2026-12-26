@@ -296,16 +296,21 @@ class Session:
 
         asked = time.monotonic()
 
+        def show(step: dict[str, str]) -> None:
+            with self._lock:
+                self.test = {"key": key, "running": True, "error": "", "step": step}
+                self._lock.notify_all()
+
         def run(dde: Dde) -> None:
-            if time.monotonic() - asked > START_WITHIN:
-                raise TransportError("the car is being read")
-            rpm = dde.read(["dzmNmit"]).get("dzmNmit")
-            if rpm != 0 and not self.simulated:
-                raise TransportError("stop the engine before the test")
-            with self._saved_log(f"test-{key}"):
+            with self._saved_log(f"test-{key}"):  # also when the test does not even begin
+                if time.monotonic() - asked > START_WITHIN:
+                    raise TransportError("the car is being read")
+                rpm = dde.read(["dzmNmit"]).get("dzmNmit")
+                if rpm != 0 and not self.simulated:
+                    raise TransportError("stop the engine before the test")
                 try:
                     components.check_unit(dde.t, component)
-                    components.run(dde.t, component, components.Hold(self._stop_test, self._stop))
+                    components.run(dde.t, component, components.Hold(self._stop_test, self._stop), show)
                 except (NoAnswer, Best2Error, SgbdError) as e:
                     raise TransportError(str(e)) from e
                 finally:

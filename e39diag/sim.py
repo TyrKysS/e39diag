@@ -88,7 +88,7 @@ def module_reply(raw: bytes, cleared: set[int]) -> bytes:
     if addr not in MODULES:
         return b""
     reply = chassis_reply(addr, data) or MODULES[addr].get(data.hex(" "))
-    if addr in (0x80, 0x5B, 0x00) and data[:1] in (b"\x07", b"\x0c", b"\x30", b"\x9e", b"\x9f"):
+    if addr in (0x80, 0x5B, 0x00, 0xD0) and data[:1] in (b"\x07", b"\x0c", b"\x30", b"\x9e", b"\x9f"):
         reply = ""  # component test
     if data[:1] == b"\x05":
         cleared.add(addr)

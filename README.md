@@ -27,7 +27,7 @@ rok výroby 2002, 142 kW, manuální převodovka.
   Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
 - **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
 - **Test komponent:** přístroje, gong, displej a klapky klimatizace, vyhřívání zadního skla, ostřikovače,
-  otevření zadních dveří a jejich okna u Touringu.
+  otevření zadních dveří a jejich okna u Touringu, vnější světla postupně po jednom.
 - **Porovnání dvou čtení** celého vozu: nové, zmizelé a trvající závady.
 - **Diagnostický protokol:** přehled čtení vozu ve formátu HTML k tisku nebo uložení do PDF.
 - **Záznam dat** do formátu CSV a jejich prohlížení v aplikaci.
@@ -126,7 +126,8 @@ chybou. Podmínkou je zapnuté zapalování a vypnutý motor. Původní stav se 
 ### Test komponent
 
 Karta *Test* obsahuje součásti, které nelze vyzkoušet běžným ovladačem, vyhřívání zadního skla, tři čerpadla ostřikovačů
-a odemknutí zadních dveří a jejich okna u Touringu. Podmínkou je zapnuté zapalování a vypnutý motor. Každý test se po krátké době sám ukončí, lze jej také zastavit. Výsledek se označí tlačítkem
+odemknutí zadních dveří a jejich okna u Touringu a vnější světla. Světla se rozsvěcují po jednom a aplikace zobrazuje název
+právě rozsvíceného, přepínač světel musí být vypnutý. Podmínkou je zapnuté zapalování a vypnutý motor. Každý test se po krátké době sám ukončí, lze jej také zastavit. Výsledek se označí tlačítkem
 *Funguje* nebo *Nefunguje*. Pokud jednotka nepotvrdí konec testu, aplikace vyzve k vypnutí a zapnutí zapalování.
 
 ### Porovnání čtení
@@ -183,7 +184,7 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Zdraví motoru a průběh ohřevu | ověřeno na voze při jízdě (macOS), tlak v railu při startu se nepodařilo zachytit |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
-| Test komponent | ověřeno na voze kromě klimatizace a zadních dveří, příkazy odpovídají úlohám BMW |
+| Test komponent | ověřeno na voze kromě displeje klimatizace a vyhřívání zadního skla, příkazy odpovídají úlohám BMW |
 | Srovnání živých dat s INPA | neověřeno |
 | Záznam za jízdy | ověřeno na voze, 61 minut bez výpadku delšího než 2 s (macOS) |
 | macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data i při jízdě, záznam, test komponent bez klimatizace, karta Podvozek při vypnutém motoru (Apple Silicon); mazání chyb neověřeno |
@@ -201,7 +202,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 - Obnovovací frekvence živých dat je přibližně 3 Hz. Nárůst tlaku v railu při rychlém startu proto nemusí být zachycen.
 - Při čtení celého vozu se některé dotazy na lince poškodí. Aplikace je opakuje, příčina zatím není známa.
 - České a anglické překlady názvů veličin a chyb nejsou součástí repozitáře. Bez nich se zobrazují původní německé texty.
-- Test komponent je povolen pouze pro verze jednotek z referenčního vozu (`KOMBI39C`, `IHKA39_5`, `ZKE3`).
+- Test komponent je povolen pouze pro verze jednotek z referenčního vozu (`KOMBI39C`, `IHKA39_5`, `ZKE3`, `LCM_III`).
 - Kódování a programování jednotek není podporováno.
 
 ## Plán vývoje
@@ -209,7 +210,7 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | Iterace | Obsah |
 |---|---|
 | 7 | čtení chyb před jízdou a po ní, spolehlivost komunikace |
-| 9 | test komponent: ověření zadních dveří a jejich okna na voze |
+| 9 | test komponent: displej klimatizace a samostatný test předních světel na voze |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
 | 13 | zveřejnění: licence, anglická dokumentace, první vydání |

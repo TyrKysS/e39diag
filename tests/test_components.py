@@ -1,5 +1,6 @@
 """Component test: what is sent, and that the unit always gets control back."""
 
+import dataclasses
 import json
 import threading
 
@@ -33,9 +34,8 @@ class Wire(SimTransport):
 def quick(monkeypatch):
     monkeypatch.setattr(modules, "identify", lambda t, addr: components.VARIANTS[addr])
     for key, c in COMPONENTS.items():
-        monkeypatch.setitem(COMPONENTS, key, components.Component(
-            c.key, c.addr, c.label, c.expect, tuple((r, min(s, 0.06)) for r, s in c.steps), c.switch_off, c.keep_alive,
-            c.lock))
+        monkeypatch.setitem(COMPONENTS, key, dataclasses.replace(
+            c, steps=tuple((r, min(s, 0.06)) for r, s in c.steps)))
 
 
 def test_every_component_ends_by_giving_control_back():
@@ -46,14 +46,14 @@ def test_every_component_ends_by_giving_control_back():
 
 
 def test_nothing_but_the_chosen_parts_is_touched():
-    assert {c.addr for c in COMPONENTS.values()} == {0x80, 0x5B, 0x00}
+    assert {c.addr for c in COMPONENTS.values()} == {0x80, 0x5B, 0x00, 0xD0}
     body = {c.key: [r for r, _ in c.steps] + [*c.switch_off] for c in COMPONENTS.values() if c.addr == 0x00}
     assert body == {"washer": ["0c 00 4b 01", "0c 00 4b 00"], "washer-lights": ["0c 00 3a 01", "0c 00 3a 00"],
                     "washer-intensive": ["0c 00 3b 01", "0c 00 3b 00"],
                     "tailgate": ["0c 00 3f 01", "0c 00 3f 00"], "tailgate-window": ["0c 00 3e 01", "0c 00 3e 00"]}
     for c in COMPONENTS.values():
         for request in [r for r, _ in c.steps] + list(c.switch_off):
-            assert request.split()[0] in {0x80: ("30", "0c"), 0x5B: ("07",), 0x00: ("0c",)}[c.addr], c.key
+            assert request.split()[0] in {0x80: ("30", "0c"), 0x5B: ("07", "9e"), 0x00: ("0c",), 0xD0: ("0c",)}[c.addr], c.key
 
 
 def test_a_failed_step_still_switches_off():
@@ -62,6 +62,21 @@ def test_a_failed_step_still_switches_off():
     with pytest.raises(ds2.Ds2Error):
         run(t, c, Hold(threading.Event()))
     assert t.sent[-3:] == [*c.switch_off, "9f"]
+
+
+def test_lights_come_on_one_at_a_time():
+    lamps = {}
+    for key in ("lights-front", "lights-rear"):
+        c, shown = COMPONENTS[key], []
+        run(Wire(), c, Hold(threading.Event()), shown.append)
+        assert [s["en"] for s in shown] == [n["en"] for n in c.names] and len(c.names) == len(c.steps)
+        assert c.switch_off == ("0c" + " 00" * 12,)
+        lamps |= {n["en"]: bytes.fromhex(r)[1:] for (r, _), n in zip(c.steps, c.names)}
+    # only lamp outputs (bytes 4 to 7), never an input, the levelling (byte 6, 02) or a mode of the unit
+    assert len(lamps) == 25 == len(set(lamps.values()))
+    for data in lamps.values():
+        assert len(data) == 12 and sum(b.bit_count() for b in data) == 1 and any(data[4:8]) and not data[6] & 0x02
+    assert COMPONENTS["lights"].names == COMPONENTS["lights-front"].names + COMPONENTS["lights-rear"].names
 
 
 @pytest.mark.parametrize("key", ["tailgate", "tailgate-window"])
@@ -127,6 +142,7 @@ def test_nothing_moves_with_a_running_engine_or_another_version(tmp_path, monkey
             c.post("/api/test", headers=APP, json={"key": "gong"})
             until(lambda: not s.testing)
             assert error in s.test["error"] and not t.sent
+            assert any(error in f.read_text(encoding="utf-8") for f in s.comm.glob("*test-gong.log"))
 
 
 def test_a_test_is_never_started_later(tmp_path):

@@ -90,7 +90,7 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Dokončení na voze: test zadních dveří a okna (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
+| 1 | Dokončení na voze: displej klimatizace a přední světla (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
 | 2 | Topení živě (iterace 18) | ano, stojící |
 | 3 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
 | 4 | Zveřejnění: licence, anglická dokumentace, článek (iterace 13) | není potřeba |
@@ -135,7 +135,7 @@ zdokumentovány.
 ### Iterace 9: Test komponent
 
 Rozsah tvoří součásti, které nelze vyzkoušet běžným ovladačem, vyhřívání zadního skla, čerpadla ostřikovačů
-a odemknutí zadních dveří a jejich okna u Touringu. Světla, stěrače, zamykání, zrcátka a ventilátor do testu nepatří.
+a odemknutí zadních dveří a jejich okna u Touringu a vnější světla. Stěrače, zamykání, zrcátka a ventilátor do testu nepatří.
 
 Hotovo, ověřeno v simulátoru:
 
@@ -144,16 +144,23 @@ Hotovo, ověřeno v simulátoru:
 - Karosérie (`ZKE3`): čerpadla ostřikovačů čelního a zadního skla, světlometů a intenzivního čištění, každé na 2 sekundy.
 - Karosérie (`ZKE3`), jen Touring: odemknutí zadních dveří (`0C 00 3F`, výstup `RERHK`) a jejich okna (`0C 00 3E`, `RERHS`)
   impulzem 0,5 s. Příkazy byly 26. 12. 2026 zjištěny během úlohy `STEUERN_DIGITAL_GM3` ve vlastním interpretu bez vozu.
+- Světla (`LCM_III`): 25 vnějších světel postupně po jednom, samostatně vpředu, vzadu nebo všechna. Aplikace zobrazuje název právě
+  rozsvíceného. Příkaz `0C` s 12 bajty nastavuje všechny výstupy najednou, předchozí světlo proto zhasne samo. Příkazy byly
+  26. 12. 2026 zjištěny během úlohy `STATUS_VORGEBEN` ve vlastním interpretu bez vozu.
 - Ruční označení výsledku u každé položky a uložení protokolu do `logs/tests/`.
 - Příkazy ostatních položek se shodují s příkazy, které odesílá EDIABAS v simulačním režimu.
 
 Zbývá:
 
-- Ověření zadních dveří a jejich okna na voze.
+- Displej klimatizace. Uživatel 26. 12. 2026 zkušební obrazce nezaznamenal, jednotka přitom všechny příkazy potvrdila. Úloha BMW
+  předepisuje udržení diagnostiky (`9E`) před prvním obrazcem, doplněno a na voze zatím neověřeno.
+- Samostatný test předních světel. Na voze nereagoval a do vozu se neodeslal žádný příkaz, příčina není známa. Chyba před začátkem
+  testu se nyní zobrazí přímo u položky a uloží do `logs/comm/`.
+- Vyhřívání zadního skla.
 
-Přístrojový štít a ostřikovače byly na voze spuštěny 26. 12. 2026 na Macu a jednotky potvrdily konec každého testu. Výsledek
-*Nefunguje* u ostřikovačů čelního a zadního skla je mechanická závada vozu, ne aplikace. Test klimatizace na voze byl z plánu
-vyřazen, klimatizace referenčního vozu není funkční. Položky v aplikaci zůstávají.
+Ověřeno na voze 26. 12. 2026 (macOS): přístrojový štít, klapky klimatizace, odemknutí zadních dveří i jejich okna, zadní světla
+a všechna vnější světla. Třetí brzdové světlo se testem nerozsvítí, ačkoli při brzdění funguje. Jednotky potvrdily konec každého
+testu. Výsledek *Nefunguje* u ostřikovačů čelního a zadního skla je mechanická závada vozu, ne aplikace.
 
 Bezpečnostní pravidla:
 

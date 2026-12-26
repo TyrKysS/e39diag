@@ -445,8 +445,9 @@ function buildTests() {
     run.onclick = () => status?.test?.running ? send("DELETE", "test") : send("POST", "test", { key: c.key });
     yes.onclick = () => send("POST", "test/result", { key: c.key, works: true });
     no.onclick = () => send("POST", "test/result", { key: c.key, works: false });
-    testRows.set(c.key, { c, run, yes, no });
-    return el("li", {}, el("div", {}, el("b", { textContent: c.label[lang] }), el("p", { textContent: c.expect[lang] })), run, yes, no);
+    const text = el("p", {});
+    testRows.set(c.key, { c, run, yes, no, text });
+    return el("li", {}, el("div", {}, el("b", { textContent: c.label[lang] }), text), run, yes, no);
   };
   $("test-list").replaceChildren(...Object.entries(T.testUnits).flatMap(([addr, name]) => [el("h3", { textContent: name }),
     el("ul", {}, ...defs.components.filter(c => c.addr === addr).map(item))]));
@@ -456,8 +457,12 @@ function buildTests() {
 function drawTests(down = false) {
   const test = status?.test, results = status?.results ?? {}, all = [...testRows.values()];
   const ready = !down && status?.state === "connected" && status.supported !== false && !status.scan;
-  for (const { c, run, yes, no } of all) {
-    const on = !!test?.running && test.key === c.key;
+  for (const { c, run, yes, no, text } of all) {
+    const on = !!test?.running && test.key === c.key, step = on && test.step;
+    // the note on top of the page may be out of sight
+    const error = !on && test?.key === c.key && test.error;
+    text.textContent = step ? `${step[lang]} (${step.at})` : error ? `${T.testFailed}: ${T.errors[error] ?? error}` : c.expect[lang];
+    text.className = step ? "step" : error ? "bad" : "";
     run.textContent = on ? T.testStop : T.testStart;
     run.className = on ? "danger" : "";
     run.disabled = !ready || (test?.running && !on);

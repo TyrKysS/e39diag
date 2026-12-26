@@ -2,8 +2,8 @@
 
 Every request below is written out on purpose. They are exactly what BMW's own jobs send
 through EDIABAS to these versions of the units; nothing is put together from user input.
-Mostly parts that cannot be tried with a normal switch, the three washer pumps, and the tailgate and rear window of
-the Touring. The starter, the immobiliser, the airbag, the brakes and the side windows must never be added.
+Mostly parts that cannot be tried with a normal switch, the three washer pumps, the tailgate and rear window of
+the Touring, and the exterior lamps one by one. The starter, the immobiliser, the airbag, the brakes and the side windows must never be added.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass, field
+from typing import Callable
 
 from . import ds2, modules
 from .transport import PARITY_EVEN, Transport, TransportError
@@ -20,10 +21,10 @@ RELEASE = b"\x9f"     # DIAGNOSE_ENDE: the unit takes over again
 KEEP_ALIVE_EVERY = 2.0
 TRIES = 4
 TIMEOUT = 1.0
-CLUSTER, CLIMATE, BODY = 0x80, 0x5B, 0x00
-VARIANTS = {CLUSTER: "KOMBI39C", CLIMATE: "IHKA39_5", BODY: "ZKE3"}
+CLUSTER, CLIMATE, BODY, LIGHTS = 0x80, 0x5B, 0x00, 0xD0
+VARIANTS = {CLUSTER: "KOMBI39C", CLIMATE: "IHKA39_5", BODY: "ZKE3", LIGHTS: "LCM_III"}
 # BMW's job table for the cluster lists 02 as a good answer as well
-GOOD = {CLUSTER: {ds2.STATUS_OK, 0x02}, CLIMATE: {ds2.STATUS_OK}, BODY: {ds2.STATUS_OK}}
+GOOD = {CLUSTER: {ds2.STATUS_OK, 0x02}, CLIMATE: {ds2.STATUS_OK}, BODY: {ds2.STATUS_OK}, LIGHTS: {ds2.STATUS_OK}}
 # Other cars use the output of the rear window to enable the starter, so the coding has to say that this is a Touring
 CODING = b"\x08\x00"  # COD_LESEN_ALLGEMEIN, read only
 E39, TOURING_REAR = 0x01, 0x02  # COD_FZG_TYP, COD_E39_2_HECK_FKT: both in the third byte after the status
@@ -41,6 +42,7 @@ class Component:
     switch_off: tuple[str, ...] = ()  # sent before RELEASE, however the test ends
     keep_alive: bool = True
     lock: bool = False  # opens a lock of the Touring: the coding is checked, the request is sent only once
+    names: tuple[dict[str, str], ...] = ()  # what each step shows, for the user to follow
 
 
 def _needle(key: str, number: str, en: str, cs: str) -> Component:
@@ -77,6 +79,39 @@ def _lock(key: str, output: str, en: str, cs: str, en_watch: str, cs_watch: str)
                      ((f"0c 00 {output} 01", 0.5),), switch_off=(f"0c 00 {output} 00",), keep_alive=False, lock=True)
 
 
+# output byte and bit, seconds, name; from table STEUERN of the light module
+FRONT = (
+    (5, 0x01, 2, "Left side light", "Levé obrysové"), (6, 0x20, 2, "Right side light", "Pravé obrysové"),
+    (5, 0x10, 4, "Left low beam", "Levé potkávací"), (5, 0x20, 4, "Right low beam", "Pravé potkávací"),
+    (4, 0x40, 2, "Left high beam", "Levé dálkové"), (4, 0x20, 2, "Right high beam", "Pravé dálkové"),
+    (5, 0x04, 2, "Left front fog light", "Levé přední mlhové"), (5, 0x40, 2, "Right front fog light", "Pravé přední mlhové"),
+    (7, 0x40, 2, "Left front indicator", "Levý přední blinkr"), (6, 0x40, 2, "Right front indicator", "Pravý přední blinkr"),
+)
+REAR = (
+    (6, 0x08, 2, "Left tail light", "Levé koncové"), (7, 0x10, 2, "Right tail light", "Pravé koncové"),
+    (5, 0x02, 2, "Left inner tail light", "Levé vnitřní koncové"), (7, 0x08, 2, "Right inner tail light", "Pravé vnitřní koncové"),
+    (6, 0x80, 2, "Left rear indicator", "Levý zadní blinkr"), (7, 0x02, 2, "Right rear indicator", "Pravý zadní blinkr"),
+    (4, 0x08, 2, "Left brake light", "Levé brzdové"), (4, 0x10, 2, "Right brake light", "Pravé brzdové"),
+    (6, 0x10, 2, "Third brake light (may stay dark on a Touring)", "Třetí brzdové (na Touringu nemusí svítit)"),
+    (7, 0x04, 2, "Left rear fog light", "Levé zadní mlhové"), (5, 0x80, 2, "Right rear fog light", "Pravé zadní mlhové"),
+    (5, 0x08, 2, "Left reversing light", "Levé couvací"), (7, 0x80, 2, "Right reversing light", "Pravé couvací"),
+    (4, 0x04, 2, "Left number plate light", "Levé osvětlení značky"), (6, 0x04, 2, "Right number plate light", "Pravé osvětlení značky"),
+)
+
+
+def _lights(key: str, lamps: tuple, en: str, cs: str) -> Component:
+    # every request sets all outputs of the unit, so the lamp before goes out by itself
+    def only(byte: int, bit: int) -> str:
+        return "0c " + " ".join(f"{bit if i == byte else 0:02x}" for i in range(12))
+    return Component(key, LIGHTS, {"en": en, "cs": cs},
+                     {"en": "The lamps light up one after another; the name of the current one is shown here. "
+                            "Leave the light switch off. The high beam dazzles.",
+                      "cs": "Světla se rozsvítí postupně, název právě rozsvíceného se zobrazí zde. "
+                            "Přepínač světel musí být vypnutý. Dálková světla oslňují."},
+                     tuple((only(byte, bit), float(seconds)) for byte, bit, seconds, _, _ in lamps),
+                     switch_off=(only(0, 0),), names=tuple({"en": e, "cs": c} for *_, e, c in lamps))
+
+
 COMPONENTS = {c.key: c for c in (
     Component("cluster", CLUSTER, {"en": "Self-test of the cluster", "cs": "Vlastní test přístrojového štítu"},
               {"en": "The unit runs through its needles, warning lights and displays.",
@@ -90,9 +125,12 @@ COMPONENTS = {c.key: c for c in (
     Component("gong", CLUSTER, {"en": "Gong", "cs": "Akustický signál (gong)"},
               {"en": "The gong sounds.", "cs": "Zazní akustický signál."}, (("0c 11", 3.0),)),
     Component("display", CLIMATE, {"en": "Climate control display", "cs": "Displej klimatizace"},
-              {"en": "Four test patterns appear one after another. No segment may be missing.",
-               "cs": "Postupně se zobrazí čtyři zkušební obrazce. Všechny segmenty musí být čitelné."},
-              tuple((f"07 04 00 01 86 01 {p}", 4.0) for p in ("c2", "e3", "e4", "a1")),
+              {"en": "Watch the display of the climate control. Four test patterns replace the usual contents, "
+                     "4 seconds each. No segment may be missing.",
+               "cs": "Sledujte displej na panelu klimatizace. Místo běžných údajů se postupně zobrazí čtyři zkušební obrazce, "
+                     "každý na 4 sekundy. Žádný segment nesmí chybět."},
+              # BMW asks for the keep-alive before the first pattern
+              (("9e", 0.0), *((f"07 04 00 01 86 01 {p}", 4.0) for p in ("c2", "e3", "e4", "a1"))),
               switch_off=("07 04 00 01 86 01 00",)),
     _flap("flap-vent", 0, "face vents", "střední výdechy"),
     _flap("flap-ram", 1, "ram air", "náporový vzduch"),
@@ -115,6 +153,9 @@ COMPONENTS = {c.key: c for c in (
           "The lock clicks and the tailgate can be lifted.", "Zámek cvakne a zadní dveře lze zvednout."),
     _lock("tailgate-window", "3e", "Rear window release (Touring)", "Otevření okna zadních dveří (Touring)",
           "The lock clicks and the rear window can be lifted.", "Zámek cvakne a okno zadních dveří lze zvednout."),
+    _lights("lights", FRONT + REAR, "All exterior lights", "Všechna vnější světla"),
+    _lights("lights-front", FRONT, "Front lights", "Přední světla"),
+    _lights("lights-rear", REAR, "Rear lights", "Zadní světla"),
 )}
 
 
@@ -159,13 +200,15 @@ def check_unit(t: Transport, c: Component) -> None:
             raise ds2.Ds2Error(NOT_TOURING)
 
 
-def run(t: Transport, c: Component, hold: Hold) -> None:
+def run(t: Transport, c: Component, hold: Hold, show: Callable[[dict[str, str]], None] = lambda name: None) -> None:
     """Run one component. Whatever happens, it is switched off and the unit gets control back."""
     try:
-        for request, seconds in c.steps:
+        for i, (request, seconds) in enumerate(c.steps):
             if hold.done():
                 break
             _send(t, c.addr, bytes.fromhex(request), 1 if c.lock else TRIES)
+            if c.names:
+                show(c.names[i] | {"at": f"{i + 1}/{len(c.steps)}"})
             end = beat = time.monotonic()
             end += seconds
             while not hold.done() and time.monotonic() < end:
