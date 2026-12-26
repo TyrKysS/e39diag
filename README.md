@@ -159,13 +159,13 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 | Čtení chyb celého vozu | ověřeno na voze, 10 komunikujících jednotek |
 | Živá data s běžícím motorem | ověřeno na voze |
 | Korekce po válcích | ověřeno na voze |
-| Živá data podvozku | ověřeno v simulátoru, na voze neověřeno |
+| Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
 | Test komponent | ověřeno na voze kromě klimatizace, příkazy odpovídají EDIABAS |
 | Srovnání živých dat s INPA | neověřeno |
 | Záznam za jízdy | neověřeno |
-| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data při vypnutém motoru, test komponent bez klimatizace (Apple Silicon); karta Podvozek po opravě, záznam a mazání neověřeno |
+| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data při vypnutém motoru, test komponent bez klimatizace, karta Podvozek (Apple Silicon); záznam a mazání neověřeno |
 | Linux | neověřeno, plánováno později |
 
 Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
@@ -191,10 +191,13 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 | 9 | ověření testu komponent na voze |
 | 10 | simulátor a překlady nezávislé na souborech BMW |
 | 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 12 | porovnání záznamů, živá data dalších jednotek |
+| 12 | porovnání záznamů |
 | 13 | licence, anglická dokumentace, první vydání |
 | 14 | ověření v macOS a Linuxu, bez termínu |
-| 15 | ověření živých dat podvozku na voze, kalibrace snímače natočení volantu |
+| 15 | srovnání živých dat podvozku s INPA, kalibrace snímače natočení volantu |
+| 17 | zdraví motoru: porovnání hodnot s orientačními mezemi |
+| 18 | živá data klimatizace a topení |
+| 19 | průběh ohřevu motoru, kontrola termostatu |
 
 Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 

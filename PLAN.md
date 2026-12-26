@@ -85,11 +85,12 @@ zařízení USB.
 | Pořadí | Práce | Vůz |
 |---|---|---|
 | 1 | Zkušební jízda a měření na voze (iterace 7) | ano, včetně jízdy |
-| 2 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 3 | Ověření testu komponent (iterace 9) | ano, stojící |
-| 4 | Podvozek: ověření živých dat na voze, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
-| 5 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | živá data jednotek ano, ostatní ne |
-| 6 | Zveřejnění (iterace 13) | není potřeba |
+| 2 | Zdraví motoru a průběh ohřevu (iterace 17 a 19) | ano, včetně jízdy |
+| 3 | Klimatizace a topení živě (iterace 18), test klimatizace z iterace 9 | ano, stojící |
+| 4 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 5 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
+| 6 | Nezávislost na souborech BMW (iterace 10), zbytek iterace 12 | není potřeba |
+| 7 | Zveřejnění (iterace 13) | není potřeba |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 ### Iterace 7: Ověření na voze ve Windows
@@ -167,9 +168,10 @@ Hotovo:
 Zbývá:
 
 - Porovnání dvou záznamů.
-- Živá data dalších jednotek, nejprve klimatizace.
 
-**Kritérium dokončení:** živá data alespoň jedné další jednotky jsou ověřena na voze.
+Živá data klimatizace řeší iterace 18.
+
+**Kritérium dokončení:** porovnání dvou záznamů funguje na záznamech z vozu.
 
 ### Iterace 13: Zveřejnění
 
@@ -184,10 +186,10 @@ Zbývá:
 
 Bez termínu, ostatní iterace na ní nezávisí.
 
-Stav k 22. 12. 2026: na Macu s procesorem Apple Silicon ověřeno ve starší verzi aplikace spuštění souborem
+Stav k 26. 12. 2026: na Macu s procesorem Apple Silicon ověřeno ve starší verzi aplikace spuštění souborem
 `E39 Diag.command`, spojení s vozem, čtení chyb všech jednotek a živá data při vypnutém motoru. 26. 12. 2026 ověřena
-aktuální verze včetně testu komponent bez klimatizace. Zbývá karta Podvozek po opravě, živá data s běžícím motorem,
-záznam dat, mazání chyb a Linux.
+aktuální verze včetně testu komponent bez klimatizace. Karta Podvozek po opravě ověřena
+při vypnutém motoru. Zbývají živá data s běžícím motorem, záznam dat, mazání chyb a Linux.
 
 - Komunikace s vozem, záznam a mazání chyb v systému macOS na procesoru Apple Silicon.
 - Spouštěcí soubor `E39 Diag.command`, případně samostatná aplikace pro macOS.
@@ -221,27 +223,30 @@ Průzkum ve Windows:
 - Jaké úlohy SGBD a příkazy používá INPA ke kalibraci snímače, jaké jsou podmínky provedení a jak se ověří výsledek.
 - Záznam komunikace INPA s jednotkou při čtení živých dat a kalibraci jako reference pro simulátor.
 
-Hotovo, ověřeno v simulátoru:
+Hotovo, ověřeno na voze při vypnutém motoru:
 
 - Karta *Podvozek*: úhel natočení volantu z DSC i ze snímače, otáčky kol, stáčivá rychlost, příčné zrychlení, tlak brzd,
   napětí, spínače a stav čerpadla a relé ventilů. Hodnoty přepočítávají úlohy SGBD `STATUS_IO_LESEN_*` a `STATUS_SG_ONLINE`.
 - Na lince jsou povoleny jen dotazy `0B 00` až `0B 02` pro DSC a `1B 01` pro snímač. Čtou se jen verze `DSC57`
-  a `LWS5_1B`, identifikace se ověří jednou za spojení. Kratší odpověď, než úloha dekóduje, se odmítne.
+  a `LWS5_1B`, verze se ověří jednou za spojení. Kratší odpověď, než úloha dekóduje, se odmítne.
 - Při otevřené kartě se z motoru čtou jen otáčky, úloha DSC s úhlem natočení se čte dvakrát častěji než ostatní.
 - Simulátor odpovídá s rozložením bajtů, které úlohy SGBD čtou.
 
 Zjištěno na voze 26. 12. 2026 (Mac, vypnutý motor): úhel z DSC a ze snímače se shodoval (4,2°), spínače brzd reagovaly.
-Karta ale hlásila výpadky. Příčiny podle záznamu komunikace a opravy, ověřené zatím jen automatickými testy:
+Karta ale hlásila výpadky. Druhý test na voze po opravě z téhož dne, asi 4 minuty:
+všech 578 dotazů na DSC a snímač bylo zodpovězeno, žádný odmítnut. Spínače brzd, ruční brzda
+i tlačítko DSC reagovaly, směr otáčení volantu na displeji odpovídal skutečnosti. Příčiny výpadků a opravy:
 
 - Snímač nepřijal dotaz odeslaný do 5 ms po odpovědi motoru (19 z 19). Před dotazem se nyní čeká alespoň 30 ms.
 - Snímač čtení odmítal (`B0`) přibližně od 6 s po identifikaci. Ta se nyní posílá před každým čtením jako v úlohách BMW.
-- DSC po 200 s bez dotazů neodpovídala. Po přestávce se nyní znovu identifikuje.
-- Motor zmeškal dotaz odeslaný hned po odpovědi DSC s otáčkami kol (18 z 18). Po čtení podvozku se nyní čeká 30 ms.
+- DSC po 200 s bez dotazů neodpovídala. Po přestávce se nyní znovu identifikuje, ověřeno po 15 s.
+- Motor zmeškal dotaz odeslaný hned po odpovědi DSC s otáčkami kol (18 z 18). Pauza 30 ms po čtení podvozku
+  nepomohla (na voze zmeškáno 90 z 96). Dotaz se úspěšně opakuje, čtení se tím jen zpomalí asi o 0,4 s. Zbývá najít delší pauzu.
 - Závada se hlásí až po dvou neúspěšných čteních za sebou a staré hodnoty se přestanou zobrazovat.
 - Spínač brzdového pedálu hlásí 1 při uvolněném pedálu, aplikace jeho stav obrací.
 
-Zbývá ověřit na voze: opravy výše, ruční brzdu, shodu hodnot s INPA, směr úhlu natočení (kladný úhel aplikace zobrazuje
-jako natočení doleva) a obnovovací frekvenci.
+Zbývá ověřit na voze: návrat na kartu po několika minutách, chod s běžícím motorem, shodu hodnot s INPA
+a obnovovací frekvenci.
 
 Rozsah:
 
@@ -259,10 +264,55 @@ Bezpečnostní pravidla:
 **Kritérium dokončení:** úhel natočení volantu odpovídá INPA, po kalibraci ukazuje přímý směr přibližně 0° a kontrolka
 DSC nesvítí.
 
+### Iterace 17: Zdraví motoru
+
+Karta porovná naměřené hodnoty s mezemi a u každé uvede, zda je v pořádku, mimo meze, nebo zatím nezměřena:
+
+| Hodnota | Mez | Podmínka měření |
+|---|---|---|
+| Korekce vstřiku po válcích | −2 až +2 | volnoběh, zahřátý motor, spuštěný test válců |
+| Podávací tlak paliva | 3,5 až 4,5 bar | běžící motor |
+| Tlak v railu při startu | alespoň 250 bar | startování |
+| Tlak v railu při volnoběhu | alespoň 250 bar | volnoběh |
+| Tlak v railu při plném zatížení | přibližně 1350 bar | jízda, plný plyn |
+| Odchylka plnicího tlaku od požadavku | nejvýše 100 mbar | jízda, zatížení |
+
+- Meze pocházejí z návodu *M57 Fehlersuche* 3.09 (U. Sendrowski), nikoli od BMW. Karta je označí jako orientační.
+- Hodnoty se posuzují jen při splnění podmínky měření. Hodnoty z jízdy se vyhodnotí ze záznamu, ne sledováním za jízdy.
+- Všechny veličiny aplikace již čte, nové dotazy nejsou potřeba. Ověřit, zda obnovovací frekvence stačí pro zachycení startu.
+
+**Kritérium dokončení:** karta vyhodnotí volnoběh i záznam z jízdy a výsledek odpovídá ručně odečteným hodnotám.
+
+### Iterace 18: Klimatizace a topení živě
+
+Motivace: při čtení 22. 12. 2026 měl vůz aktivní chybu přídavného topení (`32`) v jednotce klimatizace.
+
+- Živá data `IHKA39_5` (adresa `5B`), dotazy zjištěny ze souboru SGBD bez vozu:
+  - `0B 01` teploty (vnitřní, venkovní, výparník, výměníky tepla, chladicí voda), ventilátor, tlakový snímač a snímač AUC ve voltech,
+  - `0B 02` požadované teploty a výpočet regulace,
+  - `0B 04` ventily topení, přídavné čerpadlo, kompresor, přídavný ventilátor, vyhřívání skla a trysek,
+  - `0B 06` poloha klapek.
+- Povoleny budou pouze tyto čtyři dotazy. Použijí se pravidla ověřená na kartě *Podvozek*: identifikace, pauzy a hlášení závad.
+- Chyba přídavného topení zobrazená vedle teplot. Na fórech se u stejného kódu uvádí přerušené vedení.
+- Iterace jen čte, žádnou součást neovládá.
+- Doplnění simulátoru.
+
+**Kritérium dokončení:** hodnoty na voze odpovídají skutečnosti (teploty, chod ventilátoru, pohyb klapek).
+
+### Iterace 19: Průběh ohřevu motoru
+
+- Graf teploty chladicí kapaliny od startu, spolu s rychlostí vozu a venkovní teplotou, pokud je dostupná.
+- Vyhodnocení ustálené teploty. Podle fór má být u zahřátého motoru přibližně 87 až 92 °C, mez se upřesní měřením.
+- Trvale nižší teplota za jízdy se označí jako možná závada termostatu.
+- Vyhodnocení ze záznamu, protože ohřev trvá déle než pětiminutová historie grafů.
+
+**Kritérium dokončení:** záznam jízdy se studeným startem ukáže dobu ohřevu a ustálenou teplotu.
+
 ## Rizika
 
 | Riziko | Opatření |
 |---|---|
+| Orientační meze označí zdravý motor za vadný nebo naopak | uvedení zdroje a podmínky měření, žádné závěry bez splněné podmínky |
 | Odlišné časování sériové linky v macOS a Linuxu | ověření v iteraci 14, nastavitelné pauzy |
 | Jiné verze jednotek v ostatních vozech | kontrola verzí před čtením živých dat a mazáním |
 | Práva k souborům a textům BMW | oddělené uložení mimo repozitář, iterace 10 |

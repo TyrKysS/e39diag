@@ -556,7 +556,7 @@ class Session:
             now = time.monotonic()
             self._publish(t, values, 1 / max(now - last, 1e-3), dde)
             last = now
-            if wheel:  # the engine misses a request that comes right after the reply of another unit
+            if wheel:  # let the line rest; after the wheel speeds the engine still misses most requests, reason unknown
                 self._stop.wait(STAR_PAUSE)
 
     def _publish(self, t: float, values: dict[str, float | None], rate: float, dde: Dde) -> None:

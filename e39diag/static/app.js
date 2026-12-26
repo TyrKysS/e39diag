@@ -150,7 +150,7 @@ function buildChassis() {
 function drawChassis() {
   const angle = latest.get("dsc.angle") ?? latest.get("lws.angle");
   $("angle").textContent = format(latest.get("dsc.angle"), "°");
-  // a positive angle is shown as turned to the left, to be checked on the car
+  // a positive angle means turned to the left, confirmed on the car
   $("wheel").firstElementChild.style.transform = `rotate(${-(angle ?? 0)}deg)`;
   $("angle-note").textContent = T.angleNote(format(latest.get("lws.angle"), "°"));
   for (const [n, value] of [...wheelCells, ...chassisCells]) value.textContent = show(n);
