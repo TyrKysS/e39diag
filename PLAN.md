@@ -205,6 +205,8 @@ Kroky, po každém projdou všechny testy:
 
 1. **Srovnávací nástroj.** Porovná vlastní dekodér s dosavadním interpretem nad stejnými odpověďmi: skutečnými z vozu
    a vytvořenými pro každý kód chyby. Spouští se jen na počítači se soubory BMW.
+   Hotovo 26. 12. 2026: `tools/compare_bmw.py`, přibližně 76 000 odpovědí pro chyby, verze jednotek a živá data podvozku
+   a topení. Veličiny motoru doplní krok 2.
 2. **Živá data motoru.** Vlastní soubor veličin v `e39diag/data/`.
 3. **Podvozek a topení.** Vlastní přepočet osmi odpovědí.
 4. **Rozpoznání verze jednotek.**
@@ -214,6 +216,11 @@ Kroky, po každém projdou všechny testy:
 8. **Úklid.** Z aplikace zmizí import a interpret SGBD (`sgbd.py`, `best2.py`, příkaz `extract`). Interpret zůstane jen jako
    součást srovnávacího nástroje pro vývoj.
 9. **Ověření na voze:** čtení celého vozu, živá data motoru, podvozku a topení ve srovnání s verzí v `main`.
+
+Zjištěno 26. 12. 2026 z programů BMW, jak jednotky posílají více uložených chyb najednou:
+
+- `MRS4` po jedné, od poslední k první. `IHKA39_5` po dvou, dotaz obsahuje pořadí první z nich. `LCM_III` ve čtyřech blocích.
+- `ZKE3` bez úvodního počtu, ten se zjišťuje předem samostatným dotazem. Ostatní jednotky DS2 posílají počet a všechny chyby.
 
 **Kritérium dokončení:** po stažení repozitáře lze bez dalších souborů spustit simulátor i připojit vůz a výsledky se shodují
 s dosavadní verzí.
