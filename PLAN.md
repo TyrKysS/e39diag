@@ -8,6 +8,9 @@ Diagnostický nástroj pro BMW E39 530d s motorem M57, nezávislý na programu I
 čtení a mazání chybových kódů, test vybraných komponent a servisní kalibrace, například snímače natočení volantu.
 Kódování a programování jednotek součástí projektu nejsou.
 
+Aplikace vzniká především pro potřeby autora a zveřejní se jako úzce zaměřený nástroj pro E39 530d. Její předností má být
+ověření na skutečném voze a vyhodnocení naměřených hodnot, nikoli počet podporovaných vozů.
+
 ## Architektura
 
 ```
@@ -87,12 +90,13 @@ zařízení USB.
 
 | Pořadí | Práce | Vůz |
 |---|---|---|
-| 1 | Zbytek zkušební jízdy (iterace 7): čtení chyb před jízdou a po ní | ano, včetně jízdy |
-| 2 | Topení živě (iterace 18), test zadních dveří z iterace 9 | ano, stojící |
-| 3 | Rychlost živých dat (iterace 11) | ano, stojící |
-| 4 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
-| 5 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
-| 6 | Zveřejnění (iterace 13) | není potřeba |
+| 1 | Dokončení na voze: test zadních dveří a okna (iterace 9), čtení chyb před jízdou a po ní (iterace 7) | ano, včetně jízdy |
+| 2 | Topení živě (iterace 18) | ano, stojící |
+| 3 | Nezávislost na souborech BMW (iterace 10) | není potřeba |
+| 4 | Zveřejnění: licence, anglická dokumentace, článek (iterace 13) | není potřeba |
+| 5 | Upozornění za jízdy a odhad zahřátí oleje (iterace 20) | ano, včetně jízdy |
+| 6 | Rychlost živých dat (iterace 11) | ano, stojící |
+| 7 | Podvozek: srovnání s INPA, záznam INPA při kalibraci, průvodce kalibrací (iterace 15) | ano, stojící, záznam ve Windows s INPA |
 | bez termínu | macOS a Linux (iterace 14) | ano, stojící |
 
 Aplikace je určena pro Windows, macOS a Linux a každá iterace má fungovat ve všech třech systémech. Vývoj a měření mohou
@@ -194,10 +198,24 @@ Porovnání dvou záznamů bylo z plánu vyřazeno, záznamy lze projít ručně
 
 ### Iterace 13: Zveřejnění
 
-- Volba licence s ohledem na použité reference.
-- Anglická dokumentace.
+Vyžaduje iteraci 10, bez souborů BMW dnes nelze spustit ani simulátor.
+
+- Licence. Doporučena je GPL-3.0: stejnou má EdiabasLib, který byl referencí pro interpret SGBD.
+- Anglická dokumentace a jednoduchá instalace.
 - Automatické testy v systémech Windows, macOS a Linux.
+- Kontrola repozitáře a historie gitu, zda neobsahují soubory BMW ani osobní údaje.
 - První označené vydání pro Windows.
+- Článek na Medium o hledání příčiny nízkého podávacího tlaku paliva, nejlépe po jejím zjištění. Odkaz na fóra o E39.
+- Kontakt s autory projektu Klemme15, kterým zkušenosti s E39 chybí.
+
+Podobné projekty, rešerše z 26. 12. 2026:
+
+| Projekt | Zaměření | Rozdíl proti e39diag |
+|---|---|---|
+| [EdiabasLib a Deep OBD](https://github.com/uholeschak/ediabaslib) | knihovna a aplikace pro Android, mnoho vozů BMW | stránky s hodnotami sestavuje uživatel |
+| [Klemme15](https://github.com/Expos-AI/Klemme15) | starší BMW, Windows, macOS a Linux, i bez souborů BMW | na E39 podle autorů zatím nevyzkoušen |
+| [garagediag](https://github.com/tooming/garagediag) | E39 a E87, webový panel | podpora motoru M57 nenalezena |
+| [BmwDs2Scan](https://github.com/tibortoth8807/BmwDs2Scan) | starší BMW, i v prohlížeči | bez souborů BMW jen surová data chyb |
 
 **Kritérium dokončení:** veřejný repozitář s licencí, anglickou dokumentací a instalovatelným vydáním.
 
@@ -372,6 +390,16 @@ Ověřeno na voze 26. 12. 2026 (macOS): z 2,4 °C se teplota ustálila za 20,7 m
 držela mezi 87 a 93 °C s mediánem 91 °C. Jednotka venkovní teplotu (`camT_UMG`) posílá. Mez 85 °C zůstává.
 
 **Kritérium dokončení:** záznam jízdy se studeným startem ukáže dobu ohřevu a ustálenou teplotu.
+
+### Iterace 20: Upozornění za jízdy
+
+- Zvukové upozornění při přehřátí motoru a při velkém poklesu podávacího tlaku paliva, aby nebylo nutné sledovat displej.
+- Meze se určí ze záznamů jízd. Podávací tlak s otáčkami klesá i běžně, proto se posuzuje podle otáček.
+- Orientační ukazatel zahřátí oleje podle doby jízdy od ustálení teploty chladicí kapaliny. Teplotu oleje jednotka motoru
+  neposílá, ukazatel se proto označí jako odhad.
+- Doplnění simulátoru.
+
+**Kritérium dokončení:** upozornění zazní v simulátoru při překročení mezí a při běžné jízdě na voze se neozve.
 
 ## Rizika
 
