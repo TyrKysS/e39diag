@@ -172,9 +172,9 @@ Jazyk výstupu příkazů `live` a `faults` určuje přepínač `--lang cs` nebo
 
 ## Stav testování
 
-Dekódování odpovědí je v této verzi nové a **na voze zatím neproběhlo**. Porovnáno bylo s programy BMW nad přibližně 76 000
-odpověďmi včetně uložených odpovědí vozu a výsledky se shodují. Tabulka uvádí, co bylo na voze ověřeno s předchozí verzí, která
-odpovědi dekódovala pomocí souborů BMW.
+Aplikace dekóduje odpovědi vlastním kódem. Jeho výsledky se shodují s programy BMW nad přibližně 76 000 odpověďmi včetně
+uložených odpovědí vozu. Na voze byl vyzkoušen 27. 12. 2026 při vypnutém motoru, včetně čtení a mazání chyb a živých dat.
+S běžícím motorem byla živá data ověřena jen s předchozí verzí, která odpovědi dekódovala pomocí souborů BMW.
 
 | Oblast | Stav |
 |---|---|
@@ -187,11 +187,11 @@ odpovědi dekódovala pomocí souborů BMW.
 | Zdraví motoru a průběh ohřevu | ověřeno na voze při jízdě (macOS), tlak v railu při startu se nepodařilo zachytit |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
-| Test komponent | ověřeno na voze kromě displeje klimatizace a vyhřívání zadního skla, příkazy odpovídají úlohám BMW |
+| Test komponent | ověřeno na voze; displej klimatizace nereaguje, vyhřívání zadního skla neověřeno |
 | Srovnání živých dat s INPA | neověřeno |
 | Záznam za jízdy | ověřeno na voze, 61 minut bez výpadku delšího než 2 s (macOS) |
-| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data i při jízdě, záznam, test komponent bez klimatizace, karta Podvozek při vypnutém motoru (Apple Silicon); mazání chyb neověřeno |
-| Linux | neověřeno, plánováno později |
+| macOS | ověřeno na voze: spojení, čtení chyb všech jednotek, živá data i při jízdě, záznam, mazání chyb, test komponent, karta Podvozek při vypnutém motoru (Apple Silicon) |
+| Linux | na voze neověřeno, jen automatické testy |
 
 Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 
@@ -207,23 +207,8 @@ Testy na voze proběhly v systému Windows 11, základní funkce také v macOS.
 - Chyby se čtou z verzí jednotek referenčního vozu: `DDE40KW0`, `DSC57`, `MRS4`, `KOMBI39C`, `LCM_III`, `EWS3`, `ZKE3`, `IHKA39_5`,
   `LWS5_1B` a `MFL2`. Jinou verzi aplikace označí za nepodporovanou.
 - Test komponent je povolen pouze pro verze jednotek z referenčního vozu (`KOMBI39C`, `IHKA39_5`, `ZKE3`, `LCM_III`).
+- Test displeje klimatizace na voze nereaguje, i když jednotka příkazy potvrzuje.
 - Kódování a programování jednotek není podporováno.
-
-## Plán vývoje
-
-| Iterace | Obsah |
-|---|---|
-| 7 | čtení chyb před jízdou a po ní, spolehlivost komunikace |
-| 9 | test komponent: displej klimatizace a samostatný test předních světel na voze |
-| 10 | nezávislost na souborech BMW: hotovo, zbývá ověření na voze |
-| 11 | zvýšení obnovovací frekvence na 5 Hz |
-| 13 | zveřejnění: příprava hotova, zbývá první vydání |
-| 14 | ověření v macOS a Linuxu, bez termínu |
-| 15 | srovnání živých dat motoru a podvozku s INPA, kalibrace snímače natočení volantu |
-| 18 | živá data topení |
-| 20 | upozornění za jízdy, odhad zahřátí oleje |
-
-Podrobnosti a technická dokumentace jsou v souboru [PLAN.md](PLAN.md).
 
 ## Vývoj
 
@@ -250,6 +235,8 @@ uv run pytest
 
 Nástroj `tools/compare_bmw.py` porovnává dekódování s programy BMW. Slouží jen k vývoji a potřebuje soubory z instalace EDIABAS.
 Referencí pro chování instrukcí v těchto souborech byl projekt [EdiabasLib](https://github.com/uholeschak/ediabaslib).
+
+Protokoly, časování a bezpečnostní pravidla popisují [technické poznámky](docs/TECHNIKA.md).
 
 ## Licence a upozornění
 

@@ -108,9 +108,10 @@ with the car. Nothing is sent anywhere.
 
 ## What has been checked on the car
 
-The decoding in this version is new and **has not been run on the car yet**. It was compared with BMW's own programs over about
-76,000 replies, including the stored replies of the car, and gives the same results. The table shows what was checked on the car with the
-previous version, which sent the same kinds of requests but decoded the replies with BMW's files.
+The app decodes the replies with its own code. It gives the same results as BMW's own programs over about 76,000 replies,
+including the stored replies of the car. It was tried on the car on 27 December 2026 with the engine off, including reading and
+clearing faults and live values. With the engine running, live values were checked only with the previous version, which decoded
+the replies with BMW's files.
 
 | Area | State |
 |---|---|
@@ -123,9 +124,9 @@ previous version, which sent the same kinds of requests but decoded the replies 
 | Chassis | checked with the engine off |
 | Heating | **simulator only** |
 | Clearing faults | checked in 7 units |
-| Component test | checked except the climate display, the rear window heating and the front lights on their own |
+| Component test | checked; the climate display does not react, the rear window heating was not tried |
 | Windows 11 | checked |
-| macOS | checked except clearing faults |
+| macOS | checked |
 | Linux | **not checked on a car**, only the automatic tests |
 
 ## Limits
@@ -135,6 +136,7 @@ previous version, which sent the same kinds of requests but decoded the replies 
 - Faults of the airbag can be read but not cleared.
 - Live values refresh about three times a second.
 - Some requests get damaged on the line while the whole car is read. The app repeats them; the cause is not known yet.
+- The test of the climate display has no effect on the car, although the unit confirms the commands.
 - There is no coding and no programming of control units.
 
 ## Development
@@ -159,7 +161,7 @@ uv run pytest
 installation and is not used by the app. The project contains no BMW files or texts; the behaviour of the instructions in
 those files was checked against [EdiabasLib](https://github.com/uholeschak/ediabaslib).
 
-Plans and technical notes are in [PLAN.md](PLAN.md), in Czech.
+Protocols, timing and safety rules are in the [technical notes](docs/TECHNIKA.md), in Czech.
 
 ## Licence and disclaimer
 
