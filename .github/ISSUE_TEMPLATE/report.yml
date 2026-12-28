@@ -1,0 +1,36 @@
+name: Problem or result from a car / Problém nebo výsledek z vozu
+description: Something does not work, or you tried the app on your E39 530d. English or Czech.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything you write or attach here is public. Please leave out your VIN, number plate and name.
+        Vše, co sem napíšete nebo přiložíte, je veřejné. Neuvádějte prosím VIN, SPZ ani jméno.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Co se stalo?
+      description: What you did, what you expected and what the app showed. / Co jste udělali, co jste čekali a co aplikace ukázala.
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car / Vůz
+      placeholder: E39 530d Touring, 142 kW, manual
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System / Systém
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Communication log / Záznam komunikace
+      description: |
+        Optional, but it helps the most. On the Recordings tab choose "Download the communication log" and drop the file here. It holds the versions of the control units and their replies.
+        Nepovinné, ale nejvíc pomůže. Na kartě Záznamy zvolte „Stáhnout průběh komunikace“ a soubor sem přetáhněte. Obsahuje verze řídicích jednotek a jejich odpovědi.

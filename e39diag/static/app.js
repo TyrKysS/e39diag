@@ -30,7 +30,7 @@ const CHASSIS = defs.chassis.map(c => c.name).filter(n => !n.startsWith("heat.")
 // The heating tab also reads the pedal and the feed pressure, so one recording is enough for the drive analysis.
 const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "heating" ? ["dzmNmit", "anmWTF", "fgmFGAKT", "mrmPWGfi", "anmVDF", ...HEATING] : tab === "health" ? defs.health : selected;
 const sendPolled = () => api("POST", "channels", { names: polled() }).catch(() => { /* sent again on reconnect */ });
-let lang = store.get("lang", "cs");
+let lang = store.get("lang", "en");
 let T = TEXT[lang];
 let status = null;
 let selected = store.get("selected", defs.defaults).filter(n => byName.has(n));

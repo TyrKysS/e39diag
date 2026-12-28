@@ -25,7 +25,7 @@ CONCEPTS = {
 
 FAKE_IDENT = bytes([0x5A, 0x80]) + b"SIM0000" + b"53" + b"01" + b"16" + b"SIMULATED DDE"
 
-# Same two faults (code + cause bits) the car reported on 2026-12-20.
+# Two sample faults of the engine: code + cause bits.
 FAULTS = bytes.fromhex("350580 040420")
 
 # Other control units: address -> {request data: reply data after the status byte}.

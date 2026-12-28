@@ -58,7 +58,7 @@ def test_the_dsc_is_identified_again_after_a_break():
 
 
 class LikeTheCar(SimTransport):
-    """Behaves the way the car did in the log of 26. 12. 2026."""
+    """Behaves the way the units do on the car."""
 
     def __init__(self):
         super().__init__(SimDde(defs=DEFS), modules=True)

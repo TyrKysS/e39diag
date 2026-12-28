@@ -1,6 +1,6 @@
 # Technické poznámky
 
-Zjištění z vozu a pravidla, na kterých aplikace stojí. Přehled funkcí a návod obsahuje [README](../README.cs.md).
+Zjištění z vozu a pravidla, na kterých aplikace stojí. Přehled funkcí obsahuje [README](../README.cs.md), použití popisuje [návod](NAVOD.md).
 
 ## Komunikace
 
@@ -22,7 +22,7 @@ Zjištění z vozu a pravidla, na kterých aplikace stojí. Přehled funkcí a n
 
 - Význam odpovědí všech jednotek určuje `decode.py`: verze jednotky, uložené chyby a živá data podvozku a topení.
 - Veličiny motoru, čísla chyb a texty jsou v `e39diag/data/`. Texty jsou napsané vlastními slovy.
-- Podporovány jsou verze jednotek referenčního vozu. Jiná verze se označí za nepodporovanou, význam se neodhaduje.
+- Podporovány jsou verze jednotek testovaného vozu. Jiná verze se označí za nepodporovanou, význam se neodhaduje.
 - Interpret programů BMW (`tools/best2.py`) slouží jen srovnávacímu nástroji. Soubory BMW nejsou součástí repozitáře, pro vývoj
   se ukládají do `data/private/`.
 
@@ -88,12 +88,10 @@ Zjištění z vozu a pravidla, na kterých aplikace stojí. Přehled funkcí a n
 
 ## Rozbor jízdy
 
-- Všechny meze jsou vlastní volba a jsou na začátku částí v `drive.py`. Na voze zatím ověřen jen podávací tlak.
+- Všechny meze jsou vlastní volba a jsou na začátku částí v `drive.py`. Část o topení byla zatím vyzkoušena jen v simulátoru.
 - Topení se posuzuje v úsecích nad 2 200 ot/min delších než 10 s, protože každá hodnota topení se čte asi jednou za 2,5 s.
   Výsledek vyžaduje alespoň dva shodné úseky.
 - Za ztrátu tepla se považuje pokles výměníku alespoň o 8 °C, který se po poklesu otáček alespoň z poloviny vrátí.
 - Když výměník vychladne sám, jednotka přidá a pohne ventilem. Změna ventilu je proto příčinou, jen když výstup regulace nestoupl.
 - Není známo, zda napětí vodní ventil otevírá, nebo zavírá. Posuzuje se jen změna.
 - Teplota chladicí kapaliny z klimatizace se porovnává s teplotou z motoru. Rozdíl nad 15 °C znamená, že datům nelze věřit.
-- Jízda 26. 12. 2026: podávací tlak 3,35 bar při volnoběhu a 2,2 bar nad 3 500 ot/min, rozdíl bez plynu a s plným plynem 0,2 bar,
-  během hodiny beze změny.

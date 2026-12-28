@@ -21,7 +21,7 @@ NEEDED = [RPM, COOLANT, "heat.coolant", "heat.pump",
           *(f"heat.{n}_{s}" for n in ("core", "core_set", "demand", "valve") for s in SIDES)]
 CHANNELS = [RPM, COOLANT, SPEED, FEED, PEDAL, *(n for n in UNIT_CHANNELS if n.startswith("heat."))]
 
-LIMIT = 2200  # rpm above which the reference car loses its heat
+LIMIT = 2200  # rpm; stretches above this are compared with the calmer driving around them
 GAP = 5.0  # seconds without a reading before a stretch ends
 DIP = 2.0  # seconds the revs may fall below the limit, as when changing gear
 LEAST = 10.0  # seconds above the limit; each heating value is read about every 2.5 s
