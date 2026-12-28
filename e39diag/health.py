@@ -11,6 +11,7 @@ from pathlib import Path
 from statistics import median
 from typing import Callable, Iterable
 
+from .chassis import CHANNELS as UNIT_CHANNELS
 from .defs import Definitions
 
 RPM, RAIL, RAIL_SET, FEED = "dzmNmit", "anmKDF", "zumPQsoll", "anmVDF"
@@ -252,11 +253,11 @@ def from_samples(samples: list[dict]) -> list[Row]:
     return rows
 
 
-def read_recording(path: Path, defs: Definitions) -> list[Row]:
-    """Rows of a recording. The columns are found by their headings, which may be Czech or English."""
+def read_recording(path: Path, defs: Definitions, channels: Iterable[str] = CHANNELS) -> list[Row]:
+    """Rows of a recording with the given values. The columns are found by their headings, which may be Czech or English."""
     names = {}
-    for n in CHANNELS:
-        if m := defs.measurements.get(n):
+    for n in channels:
+        if m := defs.measurements.get(n) or UNIT_CHANNELS.get(n):
             for lang in ("en", "cs"):
                 names[f"{m.label[lang]} [{m.unit[lang]}]" if m.unit[lang] else m.label[lang]] = n
     rows = []

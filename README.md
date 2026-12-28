@@ -26,6 +26,7 @@ so instead of guessing.
 - **Chassis:** steering angle from the DSC and from the sensor, wheel speeds, yaw rate, lateral acceleration, brake pressure
   and switches.
 - **Heating:** temperatures of the heater cores and the cabin, water valves, auxiliary pump, flap positions.
+- **Drive analysis:** looks in a recording for the cause of heating that stops at higher revs and of a low fuel feed pressure.
 - **Faults of the whole car:** engine, ABS/DSC, airbag, instrument cluster, lights, immobiliser, body, climate control,
   steering angle sensor and steering wheel buttons, with the state, the count and the stored conditions where the unit has them.
 - **Clearing faults** in chosen units, with a confirmation, a backup of the previous state and a second reading.
@@ -59,6 +60,7 @@ You need a K+DCAN cable with an FTDI chip and a switch that joins pins 7 and 8, 
 git clone https://github.com/TyrKysS/e39diag.git
 cd e39diag
 uv run e39diag app --sim    # try it with the simulator
+uv run e39diag app --sim --fault flow   # the heating fails at high revs; also: control, flaps
 ```
 
 Windows needs the FTDI driver, macOS and Linux bring their own. On Linux the user needs access to the serial port,
@@ -84,6 +86,11 @@ The test stores nothing and ends with the button or when the app is closed.
 judged only when its measuring condition is met. For the values from a drive, start recording before starting the engine,
 drive with a stretch of full throttle, stop the recording and choose it as the data source. The thermostat check needs
 a cold start and at least 5 minutes of driving after the temperature has settled.
+
+**Drive analysis.** Start the recording on the *Heating* tab, drive with a warm engine and stay above 2,200 rpm for at least
+10 seconds several times, with calmer driving in between. Leave the blower and the set temperature alone. For the feed pressure the
+recording also needs idling, coasting and full throttle above 2,500 rpm. The result says where to look, it does not confirm a fault.
+When the data is incomplete or does not fit together, the app says that the cause cannot be told.
 
 **Clearing faults.** Available after reading the whole car, with the ignition on and the engine off. The previous state is
 saved to `logs/cleared/`.
@@ -123,6 +130,7 @@ the replies with BMW's files.
 | Engine health and warm-up | checked on a drive; the rail pressure while starting was not caught |
 | Chassis | checked with the engine off |
 | Heating | **simulator only** |
+| Drive analysis | feed pressure on a recorded drive; heating **simulator only** |
 | Clearing faults | checked in 7 units |
 | Component test | checked; the climate display does not react, the rear window heating was not tried |
 | Windows 11 | checked |
@@ -153,7 +161,8 @@ uv run pytest
 | `dde.py`, `modules.py` | engine control unit, other control units |
 | `decode.py`, `data/` | meaning of the replies, texts of values and faults |
 | `chassis.py`, `components.py` | live values of the chassis and heating, component test |
-| `health.py`, `compare.py`, `report.py` | engine health, comparison of two readings, report |
+| `health.py`, `drive.py` | engine health, drive analysis |
+| `compare.py`, `report.py` | comparison of two readings, report |
 | `session.py`, `web.py`, `static/` | connection, API and web page |
 | `sim.py` | simulator |
 

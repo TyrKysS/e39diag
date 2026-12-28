@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import health
+from . import drive, health
 from .chassis import CHANNELS as CHASSIS
 from .compare import compare
 from .components import COMPONENTS
@@ -237,6 +237,14 @@ def create_app(session: Session) -> FastAPI:
             raise HTTPException(404, "no such recording")
         rows = health.read_recording(known[recording], session.defs)
         return {"checks": health.evaluate(rows), "curve": health.curve(rows)}
+
+    @app.get("/api/drive")
+    def drive_analysis(recording: str):
+        """What a recorded drive says about the heating and the fuel feed pressure."""
+        known = {f.name: f for f in session.recordings.glob("*.csv")}
+        if recording not in known:
+            raise HTTPException(404, "no such recording")
+        return drive.analyse(drive.read(known[recording], session.defs))
 
     app.mount("/", Pages(directory=STATIC, html=True))
     return app

@@ -14,6 +14,7 @@ from pathlib import Path
 from . import defs as defs_mod
 from .log import CommLog
 from .probe import Attempt, describe_ident, run_probe
+from .sim import FAULTY
 
 LOG_DIR = Path("logs")
 RECORDINGS = LOG_DIR / "recordings"
@@ -97,7 +98,7 @@ def _make_session(args: argparse.Namespace):
     def open_transport():
         if args.sim:
             from .sim import SimDde, SimTransport
-            return SimTransport(SimDde(defs=defs), log=log, delay=0.18, modules=True)
+            return SimTransport(SimDde(defs=defs, fault=args.fault), log=log, delay=0.18, modules=True)
         from .transport import SerialTransport, TransportError
         port = args.port or _pick_port()
         if not port:
@@ -235,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     car.add_argument("--port", help="serial device; found automatically when left out")
     car.add_argument("--sim", action="store_true", help="use the simulator instead of the car")
     car.add_argument("--log", action="store_true", help="write every byte to logs/comm-*.log")
+    car.add_argument("--fault", choices=FAULTY, help="simulator only: a drive whose heating fails at high revs")
     lang = argparse.ArgumentParser(add_help=False)
     lang.add_argument("--lang", choices=("en", "cs"), default="en")
 
@@ -254,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     sp.set_defaults(func=cmd_faults)
 
     args = p.parse_args(argv)
+    if getattr(args, "fault", None) and not args.sim:
+        p.error("--fault works only with --sim")
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")

@@ -91,9 +91,36 @@ def heating(t: float) -> dict[str, float]:
             "flaps": [10, 100, 80, 40, 20, 100]}
 
 
-def heating_reply(data: bytes) -> str | None:
+FAULTY = ("flow", "control", "flaps")  # invented faults of the heating that depend on the revs
+CYCLE, FASTER, SLOWER = 60, 25, 50  # seconds; the revs are high between the last two of every cycle
+
+
+def faulty_drive(t: float, fault: str) -> tuple[dict[str, float], dict[str, float]]:
+    """A warm car on a motorway, as (engine, heating). At high revs its heating fails in one of the ways above."""
+    phase = t % CYCLE
+    fast = ramp(phase, FASTER, 2) - ramp(phase, SLOWER, 2)
+    rpm = 1800 + 1100 * fast + 6 * math.sin(t * 5)
+    # the cores need some seconds to cool down and a little less to warm up again
+    lost = 0.0
+    if phase >= FASTER:
+        lost = 1 - math.exp(-(min(phase, SLOWER) - FASTER) / 5)
+        if phase > SLOWER:
+            lost *= math.exp(-(phase - SLOWER) / 3)
+    car = engine(1000) | {"dzmNmit": rpm, "fgmFGAKT": rpm / 27, "mrmPWGfi": 25 + 10 * fast, "anmWTF": 89.0,
+                          "anmVDF": 3.4 - 0.0004 * (rpm - 760)}
+    heat = heating(1000) | {"coolant": 88.0, "core_l": 62.0, "core_r": 60.0, "core_set_l": 62.0, "core_set_r": 60.0,
+                            "demand_l": 55.0, "demand_r": 55.0, "valve": t % 4 < 2}
+    if fault == "flaps":  # the cores stay hot, the air goes another way
+        return car, heat | {"flaps": [10, 100, 80 - 70 * fast, 40, 20, 100]}
+    heat |= {"core_l": 62 - 32 * lost, "core_r": 60 - 31 * lost}
+    if fault == "flow":  # the unit asks for more heat, but none comes
+        return car, heat | {"demand_l": 55 + 45 * lost, "demand_r": 55 + 45 * lost}
+    return car, heat | {"demand_l": 55 - 50 * fast, "demand_r": 55 - 50 * fast, "valve": fast > 0.5 or heat["valve"]}
+
+
+def heating_reply(data: bytes, h: dict[str, float] | None = None) -> str | None:
     """Laid out the way decode.py reads it."""
-    h = heating(time.monotonic() - T0)
+    h = h or heating(time.monotonic() - T0)
     byte = lambda v: min(255, max(0, round(v)))  # noqa: E731
     core, room, out = (lambda c: byte((c - 5) * 2)), (lambda c: byte((c - 10) * 6)), (lambda c: byte((c + 45) * 3))
     demand = lambda p: byte((p + 27) * 255 / 127)  # noqa: E731
@@ -114,14 +141,14 @@ def heating_reply(data: bytes) -> str | None:
     return bytes(reply.get(i, 0) for i in range(size)).hex(" ")
 
 
-def module_reply(raw: bytes, cleared: set[int]) -> bytes:
+def module_reply(raw: bytes, cleared: set[int], heat: dict[str, float] | None = None) -> bytes:
     try:
         addr, data = ds2.parse_frame(raw)
     except ds2.Ds2Error:
         return b""
     if addr not in MODULES:
         return b""
-    reply = chassis_reply(addr, data) or (addr == 0x5B and heating_reply(data)) or MODULES[addr].get(data.hex(" "))
+    reply = chassis_reply(addr, data) or (addr == 0x5B and heating_reply(data, heat)) or MODULES[addr].get(data.hex(" "))
     if addr in (0x80, 0x5B, 0x00, 0xD0) and data[:1] in (b"\x07", b"\x0c", b"\x30", b"\x9e", b"\x9f"):
         reply = ""  # component test
     if data[:1] == b"\x05":
@@ -165,7 +192,8 @@ def engine(t: float) -> dict[str, float]:
 
 class SimDde:
     def __init__(self, concept: str = "kwp2000star", pending_once: bool = False,
-                 defs: Definitions | None = None):
+                 defs: Definitions | None = None, fault: str | None = None):
+        self.fault = fault  # one of FAULTY: a drive with that fault instead of the usual one
         self.by_addr = {m.addr: m for m in defs.measurements.values()} if defs else {}
         self.star = concept == "kwp2000star"
         self.t0 = time.monotonic()
@@ -220,7 +248,8 @@ class SimDde:
         return b"".join(self.build(TESTER, DDE, r) for r in replies)
 
     def _measure(self, addrs: bytes) -> bytes:
-        now = engine(time.monotonic() - self.t0)
+        t = time.monotonic() - self.t0
+        now = faulty_drive(t, self.fault)[0] if self.fault else engine(t)
         if not self.cylinder_test:  # like the car: zeros until the test is started
             now |= {f"dzmzMk{i}": 0 for i in range(1, 7)}
         out = b"\x6c\x10"
@@ -266,7 +295,10 @@ class SimTransport:
         self.log.tx(data)
         reply = self.ecu.handle(data, self.baud, self.parity, byte_gap)
         if not reply and self.modules and (self.baud, self.parity) == (9600, PARITY_EVEN):
-            reply = module_reply(data, self.cleared)
+            if self.ecu.fault:
+                reply = module_reply(data, self.cleared, faulty_drive(time.monotonic() - self.ecu.t0, self.ecu.fault)[1])
+            else:
+                reply = module_reply(data, self.cleared)
         if self.delay:
             time.sleep(self.delay)
         if self.echo:

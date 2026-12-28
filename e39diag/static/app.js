@@ -27,7 +27,8 @@ const byName = new Map([...defs.measurements, ...defs.chassis].map(m => [m.name,
 const HEATING = defs.chassis.map(c => c.name).filter(n => n.startsWith("heat."));
 const CHASSIS = defs.chassis.map(c => c.name).filter(n => !n.startsWith("heat."));
 // What the car is asked for: the chosen engine values, or what the chassis, the heating or the health tab needs.
-const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "heating" ? ["dzmNmit", "anmWTF", "fgmFGAKT", ...HEATING] : tab === "health" ? defs.health : selected;
+// The heating tab also reads the pedal and the feed pressure, so one recording is enough for the drive analysis.
+const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "heating" ? ["dzmNmit", "anmWTF", "fgmFGAKT", "mrmPWGfi", "anmVDF", ...HEATING] : tab === "health" ? defs.health : selected;
 const sendPolled = () => api("POST", "channels", { names: polled() }).catch(() => { /* sent again on reconnect */ });
 let lang = store.get("lang", "cs");
 let T = TEXT[lang];
@@ -178,6 +179,81 @@ const minutes = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 // live values are judged again every two seconds, a recording does not change
 function refreshHealth() {
   if (!$("health-source").value && Date.now() - healthAsked > 2000) loadHealth();
+}
+
+// ---- Drive analysis
+
+let driveResult = null, driveError = "";
+
+async function loadDriveSources() {
+  const list = await (await api("GET", "recordings")).json().catch(() => []), select = $("drive-source"), keep = select.value;
+  select.replaceChildren(...list.map(f => el("option", { value: f.name, textContent: recordingName(f.name) })));
+  select.value = list.some(f => f.name === keep) ? keep : list[0]?.name ?? "";
+  await loadDrive();
+}
+
+async function loadDrive() {
+  const source = $("drive-source").value;
+  driveResult = null;
+  driveError = "";
+  if (source) {
+    try {
+      const result = await (await api("GET", `drive?recording=${encodeURIComponent(source)}`)).json();
+      if (source !== $("drive-source").value) return; // another recording was chosen meanwhile
+      driveResult = result;
+    } catch (e) {
+      if (source !== $("drive-source").value) return;
+      driveError = `${T.healthFail}: ${e.message}`;
+    }
+  }
+  drawDrive();
+}
+
+const table = (head, rows) => el("div", { className: "scroll" }, el("table", {},
+  el("thead", {}, el("tr", {}, ...head.map(h => el("th", { textContent: h })))),
+  el("tbody", {}, ...rows.map(cells => el("tr", {}, ...cells.map(c => typeof c === "string" ? el("td", { textContent: c }) : c))))));
+
+function verdict(title, name, texts) {
+  return el("div", { className: "verdict" }, el("h3", { textContent: title }), el("b", { textContent: name }),
+    ...texts.filter(Boolean).map(text => el("p", { textContent: text })));
+}
+
+function heatingResult(h) {
+  const names = h.missing.map(n => byName.get(n)?.label[lang] ?? n).join(", ");
+  const reason = h.reason === "missing" ? `${T.healthMissing(names)} ${T.driveRecordHint}` : T.driveReason[h.reason];
+  const unclear = h.result === "unclear", part = h.cooled.length === 1 ? T.driveOneSide[h.cooled[0]] : "";
+  const box = el("section", {}, verdict(T.tabs.heating, T.driveHeat[h.result][0], unclear ? [reason] : [T.driveHeat[h.result][1], part]));
+  if (!h.events.length) return box;
+  const arrow = ([a, b], unit, last) => [a, b, ...(last === undefined ? [] : [last])].map(v => format(v, unit)).join(" → ");
+  const percent = pair => pair.map(v => v == null ? "–" : Math.round(v)).join(" → ");
+  const share = pair => pair.map(v => v == null ? "–" : `${Math.round(v * 100)} %`).join(" → ");
+  box.append(table(T.driveHeatHead, h.events.map(e => {
+    const sides = Object.values(e.sides), flaps = Object.entries(e.flaps).map(([n, pair]) => `${byName.get(n).label[lang]} ${percent(pair)}\u00a0%`);
+    const two = f => el("td", {}, ...sides.map(s => el("div", { textContent: f(s) })));
+    return [minutes(e.t), `${Math.round(e.seconds)} s`, format(e.rpm, "rpm"),
+      two(s => arrow(s.core, "°C", s.back)), two(s => arrow(s.set, "°C")), two(s => percent(s.demand)), two(s => share(s.valve)),
+      share(e.pump), el("td", { className: "text", textContent: flaps.join(", ") || T.driveNoChange }),
+      el("td", { className: "text", textContent: e.result === "unclear" ? `${T.driveHeat.unclear[0]}. ${T.driveReason[e.reason]}` : T.driveHeat[e.result][0] })];
+  })), el("p", { className: "hint", textContent: T.driveHeatKey }));
+  return box;
+}
+
+function feedResult(f, worse) {
+  const bar = v => v == null ? "–" : v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }), unclear = f.result === "unclear";
+  const reason = f.reason === "missing" ? T.healthMissing(f.missing.map(n => byName.get(n)?.label[lang] ?? n).join(", ")) : T.driveReason[f.reason];
+  const box = el("section", {}, verdict(T.healthChecks.feed[0], T.driveFeed[f.result][0], [
+    unclear ? reason : T.driveFeed[f.result][1],
+    f.fell == null ? "" : T.driveFell(bar(f.fell)), f.load == null ? "" : T.driveLoad(bar(f.load)),
+    f.trend == null ? "" : f.trend <= -worse ? T.driveWorse(bar(-f.trend)) : T.driveSteady]));
+  if (f.table.length) box.append(table(T.driveFeedHead, f.table.map(x => [`${format(x.rpm[0], "rpm")} – ${format(x.rpm[1], "rpm")}`, bar(x.all), bar(x.off), bar(x.full)])),
+    el("p", { className: "hint", textContent: T.driveFeedKey(bar(f.limit)) }));
+  return box;
+}
+
+function drawDrive() {
+  $("drive-note").textContent = driveError || ($("drive-source").value ? "" : T.recNone);
+  $("drive-note").classList.toggle("bad", !!driveError);
+  $("drive-results").replaceChildren(...(driveResult ? [heatingResult(driveResult.heating), feedResult(driveResult.feed, driveResult.worse)] : []));
 }
 
 // ---- Chassis
@@ -652,6 +728,7 @@ function openTab(name) {
   if (name === "recordings") loadRecordings();
   if (name === "faults") loadScans();
   if (name === "health") loadHealthSources();
+  if (name === "drive") loadDriveSources();
   if (name === "heating") drawHeatFaults();
 }
 
@@ -701,12 +778,14 @@ $("rec").onclick = async () => {
       await api("DELETE", "recording");
       if (tab === "recordings") loadRecordings();
       if (tab === "health") loadHealthSources();
+      if (tab === "drive") loadDriveSources();
     } else {
       await api("POST", "recording", { lang });
     }
   } catch (e) { alert(`${T.failed}: ${e.message}`); }
 };
 $("health-source").onchange = loadHealth;
+$("drive-source").onchange = loadDrive;
 $("cyl-test").onclick = async () => {
   const on = !status.cylinder_test;
   try {

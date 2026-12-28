@@ -85,3 +85,15 @@ Zjištění z vozu a pravidla, na kterých aplikace stojí. Přehled funkcí a n
 - Ustálená teplota chladicí kapaliny pod 85 °C se označí jako možná závada termostatu. Posuzuje se medián za alespoň 5 minut
   po ustálení, z toho alespoň třetinu času v pohybu.
 - Názvy veličin karty *Zdraví motoru* se nesmí měnit, podle nich se čtou starší záznamy jízd.
+
+## Rozbor jízdy
+
+- Všechny meze jsou vlastní volba a jsou na začátku částí v `drive.py`. Na voze zatím ověřen jen podávací tlak.
+- Topení se posuzuje v úsecích nad 2 200 ot/min delších než 10 s, protože každá hodnota topení se čte asi jednou za 2,5 s.
+  Výsledek vyžaduje alespoň dva shodné úseky.
+- Za ztrátu tepla se považuje pokles výměníku alespoň o 8 °C, který se po poklesu otáček alespoň z poloviny vrátí.
+- Když výměník vychladne sám, jednotka přidá a pohne ventilem. Změna ventilu je proto příčinou, jen když výstup regulace nestoupl.
+- Není známo, zda napětí vodní ventil otevírá, nebo zavírá. Posuzuje se jen změna.
+- Teplota chladicí kapaliny z klimatizace se porovnává s teplotou z motoru. Rozdíl nad 15 °C znamená, že datům nelze věřit.
+- Jízda 26. 12. 2026: podávací tlak 3,35 bar při volnoběhu a 2,2 bar nad 3 500 ot/min, rozdíl bez plynu a s plným plynem 0,2 bar,
+  během hodiny beze změny.

@@ -27,6 +27,7 @@ rok výroby 2002, 142 kW, manuální převodovka.
   a stav spínačů.
 - **Topení:** teploty výměníků a interiéru, vodní ventily, přídavné čerpadlo, poloha klapek a chyby jednotky klimatizace.
   Na voze zatím neotestováno.
+- **Rozbor jízdy:** ze záznamu hledá příčinu topení, které ve vyšších otáčkách přestane hřát, a nízkého podávacího tlaku paliva.
 - **Čtení chyb celého vozu:** 22 adres řídicích jednotek včetně motoru, ABS/DSC, airbagu, klimatizace a karosářské elektroniky.
   Součástí výpisu je stav závady, četnost a uložené provozní podmínky, pokud je jednotka poskytuje.
 - **Mazání chyb** ve zvolených jednotkách s potvrzením, zálohou původního stavu a kontrolním čtením.
@@ -79,6 +80,7 @@ cd e39diag
 ```bash
 uv run e39diag app          # připojení k vozu
 uv run e39diag app --sim    # simulátor
+uv run e39diag app --sim --fault flow   # topení ve vysokých otáčkách selže; také control, flaps
 ```
 
 Rozhraní je dostupné na adrese `http://127.0.0.1:8039`. V systému macOS lze aplikaci spustit také souborem `E39 Diag.command`.
@@ -115,6 +117,16 @@ a `LWS5_1B`. Při otevřené kartě se z motoru čtou jen otáčky. Záznam spu�
 Karta *Topení* zobrazuje živá data jednotky klimatizace ve verzi `IHKA39_5` a jen čte. Skutečná teplota výměníku má při topení
 a zahřátém motoru sledovat požadovanou. Chyby jednotky pocházejí z posledního čtení celého vozu. Karta byla zatím vyzkoušena jen v simulátoru,
 na voze otestována není.
+
+### Rozbor jízdy
+
+Karta *Rozbor jízdy* vyhodnotí zvolený záznam a s vozem nekomunikuje. Výsledek je vodítko, kde hledat, ne potvrzená závada.
+
+1. Záznam spustit na kartě *Topení*. Obsahuje i podávací tlak a plyn, pro oba rozbory tak stačí jeden.
+2. Na zahřátém motoru několikrát jet alespoň 10 sekund nad 2 200 ot/min, mezi tím klidněji. Ventilátor a nastavenou teplotu neměnit.
+3. Pro podávací tlak má záznam obsahovat i volnoběh, jízdu bez plynu a plný plyn nad 2 500 ot/min.
+
+Pokud jsou data neúplná nebo si odporují, aplikace uvede, že příčinu nelze určit.
 
 ### Mazání chyb
 
@@ -184,6 +196,7 @@ S běžícím motorem byla živá data ověřena jen s předchozí verzí, kter�
 | Korekce po válcích | ověřeno na voze |
 | Živá data podvozku | ověřeno na voze při vypnutém motoru, srovnání s INPA neověřeno |
 | Topení | ověřeno v simulátoru, na voze neověřeno |
+| Rozbor jízdy | podávací tlak ověřen na záznamu jízdy, topení jen v simulátoru |
 | Zdraví motoru a průběh ohřevu | ověřeno na voze při jízdě (macOS), tlak v railu při startu se nepodařilo zachytit |
 | Záznam do CSV | ověřeno na voze |
 | Mazání chyb | ověřeno na voze, 7 jednotek, příkazy odpovídají EDIABAS |
@@ -228,6 +241,7 @@ uv run pytest
 | `components.py` | test komponent |
 | `chassis.py` | živá data DSC, snímače natočení volantu a topení |
 | `health.py` | zdraví motoru, vyhodnocení živých dat a záznamů |
+| `drive.py` | rozbor jízdy: topení a podávací tlak paliva |
 | `compare.py` | porovnání dvou čtení vozu |
 | `awake.py` | ochrana proti uspání počítače při běhu aplikace |
 | `report.py` | diagnostický protokol |
