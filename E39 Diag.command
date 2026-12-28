@@ -8,22 +8,22 @@ URL="http://127.0.0.1:8039"
 
 finish() {
   echo
-  read -r -p "Stiskni Enter a okno zavři. " _
+  read -r -p "Press Enter and close the window. " _
   exit "$1"
 }
 
 if curl -s -m 2 "$URL/api/status" 2>/dev/null | grep -q '"simulated"'; then
-  echo "Appka už běží, otevírám ji v prohlížeči."
+  echo "The app is already running, opening it in the browser."
   open "$URL"
   exit 0
 fi
 if ! command -v uv >/dev/null; then
-  echo "Chybí program uv. Nainstaluj ho příkazem:  brew install uv"
-  echo "(Nemáš-li Homebrew, návod je na https://docs.astral.sh/uv/)"
+  echo "The program uv is missing. Install it with:  brew install uv"
+  echo "(Without Homebrew, see https://docs.astral.sh/uv/)"
   finish 1
 fi
-echo "Spouštím E39 Diag. Poprvé je potřeba internet a chvíli to trvá."
-echo "Ukončíš ji klávesami Ctrl+C."
+echo "Starting E39 Diag. The first start needs the internet and takes a while."
+echo "Ctrl+C stops it."
 uv run e39diag app "$@"
 code=$?
 [ "$code" -eq 0 ] || [ "$code" -eq 130 ] || finish "$code"

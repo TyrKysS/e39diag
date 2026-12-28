@@ -30,7 +30,9 @@ const CHASSIS = defs.chassis.map(c => c.name).filter(n => !n.startsWith("heat.")
 // The heating tab also reads the pedal and the feed pressure, so one recording is enough for the drive analysis.
 const polled = () => tab === "chassis" ? ["dzmNmit", ...CHASSIS] : tab === "heating" ? ["dzmNmit", "anmWTF", "fgmFGAKT", "mrmPWGfi", "anmVDF", ...HEATING] : tab === "health" ? defs.health : selected;
 const sendPolled = () => api("POST", "channels", { names: polled() }).catch(() => { /* sent again on reconnect */ });
-let lang = store.get("lang", "en");
+// The language of the computer, until the button is used. That choice holds as long as the computer keeps its language.
+const chosen = store.get("language", {});
+let lang = chosen.system === defs.language && TEXT[chosen.lang] ? chosen.lang : defs.language;
 let T = TEXT[lang];
 let status = null;
 let selected = store.get("selected", defs.defaults).filter(n => byName.has(n));
@@ -771,7 +773,7 @@ function setLanguage() {
   openTab(tab);
 }
 
-$("lang").onclick = () => { lang = lang === "cs" ? "en" : "cs"; store.set("lang", lang); setLanguage(); };
+$("lang").onclick = () => { lang = lang === "cs" ? "en" : "cs"; store.set("language", { lang, system: defs.language }); setLanguage(); };
 $("rec").onclick = async () => {
   try {
     if (status.recording) {

@@ -3,7 +3,7 @@
 [Česky](README.cs.md)
 
 A diagnostic tool for the **BMW E39 530d** with the M57 engine. It reads live values and the fault codes of the whole car over
-a K+DCAN cable and shows them in a web page, in English and Czech. It needs no BMW software or files.
+a K+DCAN cable and shows them in a web page, in English and Czech.
 
 **Developed and tested on a BMW E39 530d Touring, 142 kW, manual gearbox.**
 
@@ -17,7 +17,7 @@ a K+DCAN cable and shows them in a web page, in English and Czech. It needs no B
 | Runs on | Windows, macOS, Linux |
 | You need | a K+DCAN cable with an FTDI chip and a switch for pins 7 and 8, and [uv](https://docs.astral.sh/uv/) |
 | Without a car | a built-in simulator |
-| Languages | English; Czech with the button at the top right |
+| Languages | English and Czech, chosen by the language of the computer or with a button |
 | Your data | stays on your computer, nothing is sent anywhere |
 | Price | free, open source ([GPL-3.0](LICENSE)) |
 | State | works on the car above, other cars have not been tried ([details](#what-has-been-checked)) |
@@ -86,16 +86,12 @@ The [user guide](docs/GUIDE.md) describes every tab, the stored files and the co
 
 ## What has been checked
 
-The app decodes the replies with its own code. It gives the same results as BMW's own programs over about 76,000 replies. On the car
-this code was tried with the engine off. With the engine running, live values were checked with an earlier version, which decoded the
-replies with BMW's files.
-
 | Area | State |
 |---|---|
 | Faults of the engine | checked, the codes match INPA |
 | Faults of the whole car | checked, 10 units answered |
 | Clearing faults | checked in 7 units |
-| Live engine values and recording | checked, also while driving; not compared with INPA |
+| Live engine values and recording | checked, also while driving |
 | Injection correction | checked |
 | Engine health and warm-up | checked, except the rail pressure while starting |
 | Chassis | checked with the engine off |
@@ -137,6 +133,7 @@ uv run pytest
 | `health.py`, `drive.py` | engine health, drive analysis |
 | `compare.py`, `report.py` | comparison of two readings, report |
 | `session.py`, `web.py`, `static/` | connection, API and web page |
+| `language.py`, `awake.py` | language of the computer, keeping it awake |
 | `sim.py` | simulator |
 
 `tools/compare_bmw.py` compares the decoding with BMW's programs. It is meant for development, needs the files of an EDIABAS

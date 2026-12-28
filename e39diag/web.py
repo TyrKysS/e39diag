@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import drive, health
+from . import drive, health, language
 from .chassis import CHANNELS as CHASSIS
 from .compare import compare
 from .components import COMPONENTS
@@ -85,6 +85,7 @@ def create_app(session: Session) -> FastAPI:
     @app.get("/api/definitions")
     def definitions():
         return {
+            "language": language.detect(),
             "measurements": [{"name": m.name, "label": m.label, "unit": m.unit}
                              for m in session.defs.measurements.values()],
             "defaults": [n for n in DEFAULT_CHANNELS if n in session.defs.measurements],
