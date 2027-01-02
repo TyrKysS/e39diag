@@ -34,13 +34,16 @@ def test_each_fault_is_recognised(fault, result, cooled):
 
 
 def test_a_valve_that_opens_in_reply_is_not_the_cause():
-    r = drive.heating(recorded("flow", change=lambda t, v: {n: v.get("heat.demand_l", 0) > 75 for n in ("heat.valve_l", "heat.valve_r")}))
-    assert r["result"] == "flow"
+    """The valves lose power, which opens them, and the demand does not move."""
+    r = drive.heating(recorded("flow", change=lambda t, v: {"heat.demand_l": 55, "heat.demand_r": 55}
+                               | {n: float(v[drive.RPM] < 2200) for n in ("heat.valve_l", "heat.valve_r")}))
+    assert (r["result"], r["cooled"]) == ("flow", ["l", "r"])
 
 
 @pytest.mark.parametrize("change", [
     lambda t, v: {"heat.pump": float(v[drive.RPM] < 2200)},
-    lambda t, v: {"heat.demand_l": 55, "heat.demand_r": 55, "heat.valve_l": float(v[drive.RPM] < 2200)},
+    lambda t, v: {"heat.demand_l": 55, "heat.demand_r": 55, "heat.valve_l": float(v[drive.RPM] > 2200)},
+    lambda t, v: {"heat.demand_l": 55, "heat.demand_r": 55, "heat.valve_l": 1.0},
 ])
 def test_an_output_that_switches_is_the_cause(change):
     assert drive.heating(recorded("flow", change=change))["result"] == "control"

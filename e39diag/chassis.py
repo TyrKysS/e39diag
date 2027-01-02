@@ -113,7 +113,7 @@ CHANNELS = {c.name: c for c in [
            "Požadovaná teplota výměníku vpravo", "°C"),
     _value("heat.demand_l", "heat_control", "Control output, left", "Výstup regulace vlevo", "%"),
     _value("heat.demand_r", "heat_control", "Control output, right", "Výstup regulace vpravo", "%"),
-    # whether power opens or closes the valves is not known, so only the output is named
+    # power closes the valves; without it they are open
     _switch("heat.valve_l", "Water valve left powered", "Vodní ventil vlevo pod napětím",
             job="heat_io"),
     _switch("heat.valve_r", "Water valve right powered", "Vodní ventil vpravo pod napětím",

@@ -33,6 +33,7 @@ COOLED, STAYED = 8.0, 4.0  # °C a core has to lose, or may lose at most
 SET_FELL = 5.0  # °C
 DEMAND_FELL = 15.0  # points of the control output
 SWITCHED = 0.6  # change in the share of time an output is on; a pulsed valve is seen only a few times
+HELD = 0.9  # share of time under power at which a valve counts as held closed
 FLAP_MOVED = 15.0  # %
 BLOWER_MOVED, KNOB_MOVED = 1.0, 1.0  # V, °C: someone changed the settings
 COOLANT_APART = 15.0  # °C between the engine's and the climate control's reading of the same water
@@ -141,9 +142,8 @@ def _judge(e: dict, before: list[Row], during: list[Row], end: list[Row]) -> tup
         demand = x["demand"][1] - x["demand"][0]
         if x["set"][0] - x["set"][1] >= SET_FELL or demand <= -DEMAND_FELL:
             return "control", ""
-        # When a core cools down by itself, the unit asks for more heat and moves the valve in reply.
-        # Only a valve that moves without such a demand is a cause.
-        if demand < DEMAND_FELL and abs(x["valve"][1] - x["valve"][0]) >= SWITCHED:
+        # Power closes a valve. One that loses power opens in reply to a cooling core and is not the cause.
+        if x["valve"][1] >= HELD or x["valve"][1] - x["valve"][0] >= SWITCHED:
             return "control", ""
     return "flow", ""
 

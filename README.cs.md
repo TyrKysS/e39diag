@@ -95,7 +95,7 @@ Jednotlivé karty, uložené soubory a příkazovou řádku popisuje [návod k p
 | Zdraví motoru a průběh ohřevu | ověřeno kromě tlaku v railu při startu |
 | Podvozek | ověřeno při vypnutém motoru |
 | Topení | hodnoty nebyly porovnány se skutečným stavem |
-| Rozbor jízdy | podávací tlak ověřen na záznamu jízdy, topení jen v simulátoru |
+| Rozbor jízdy | podávací tlak i topení vyzkoušeny na záznamech jízd |
 | Test komponent | ověřeno; displej klimatizace nereaguje, vyhřívání zadního skla nevyzkoušeno |
 | Windows 11, macOS | ověřeno |
 | Linux | na voze neověřeno, jen automatické testy |

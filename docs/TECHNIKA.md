@@ -88,10 +88,11 @@ Zjištění z vozu a pravidla, na kterých aplikace stojí. Přehled funkcí obs
 
 ## Rozbor jízdy
 
-- Všechny meze jsou vlastní volba a jsou na začátku částí v `drive.py`. Část o topení byla zatím vyzkoušena jen v simulátoru.
+- Všechny meze jsou vlastní volba a jsou na začátku částí v `drive.py`. Část o topení byla vyzkoušena v simulátoru a na jednom záznamu jízdy.
 - Topení se posuzuje v úsecích nad 2 200 ot/min delších než 10 s, protože každá hodnota topení se čte asi jednou za 2,5 s.
   Výsledek vyžaduje alespoň dva shodné úseky.
 - Za ztrátu tepla se považuje pokles výměníku alespoň o 8 °C, který se po poklesu otáček alespoň z poloviny vrátí.
-- Když výměník vychladne sám, jednotka přidá a pohne ventilem. Změna ventilu je proto příčinou, jen když výstup regulace nestoupl.
-- Není známo, zda napětí vodní ventil otevírá, nebo zavírá. Posuzuje se jen změna.
+- Napětí vodní ventil zavírá, bez napětí je otevřený. Při plném požadavku jsou oba bez napětí.
+- Když výměník vychladne sám, jednotka ventil otevře. Příčinou je proto jen ventil, který se zavřel nebo zůstal zavřený.
+- Výstup regulace sleduje požadovanou teplotu výměníku, ne skutečnou. Když výměník vychladne, stoupnout nemusí.
 - Teplota chladicí kapaliny z klimatizace se porovnává s teplotou z motoru. Rozdíl nad 15 °C znamená, že datům nelze věřit.

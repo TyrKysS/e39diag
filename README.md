@@ -96,7 +96,7 @@ The [user guide](docs/GUIDE.md) describes every tab, the stored files and the co
 | Engine health and warm-up | checked, except the rail pressure while starting |
 | Chassis | checked with the engine off |
 | Heating | the values were not compared with the real state |
-| Drive analysis | feed pressure checked on a recorded drive, heating only in the simulator |
+| Drive analysis | feed pressure and heating checked on recorded drives |
 | Component test | checked; the climate display does not react, the rear window heating was not tried |
 | Windows 11, macOS | checked |
 | Linux | not checked on a car, only the automatic tests |
